@@ -1,0 +1,32 @@
+{
+  "version": "1.4",
+  "instructions": ["system", "tissue_analysis", "geometry", "texture", "blender", "evaluation"],
+  "defaults": {"mesh": "standard", "relief": "natural", "finish": "natural", "views": "aligned"},
+  "presets": {
+    "mesh": {
+      "standard": {"label":"标准网格", "value":false, "words":["标准网格","快速预览","轻量化"]},
+      "fine": {"label":"精细网格", "value":true, "words":["精细","高细节","高密度"]}
+    },
+    "relief": {
+      "natural": {"label":"自然起伏", "value":0.32, "words":["自然起伏"]},
+      "soft": {"label":"平缓起伏", "value":0.16, "words":["平缓","减弱起伏"]},
+      "strong": {"label":"增强起伏", "value":0.50, "words":["增强起伏","突出起伏"]}
+    },
+    "finish": {
+      "natural": {"label":"自然光泽", "value":0.48, "words":["自然光泽"]},
+      "matte": {"label":"哑光", "value":0.75, "words":["哑光","减少反光","降低光泽"]},
+      "moist": {"label":"湿润", "value":0.27, "words":["湿润","增加光泽"]}
+    },
+    "views": {
+      "single": {"label":"仅主画面", "value":false, "words":["单帧","仅主图","只用主图","仅主画面","不要融合"]},
+      "aligned": {"label":"多视角配准与遮挡补全", "value":true, "words":["多帧融合","多视角"]}
+    }
+  },
+  "review": {
+    "boundary":"检查轮廓是否包含器械或多余背景。必要时重新勾画。",
+    "frame":"核对主画面。若运动明显，可暂停视频、勾画后使用单帧。",
+    "depth":"旋转模型，核对高光和阴影附近的起伏。",
+    "glare":"原图中的高光会保留在贴图中，请检查曝光。",
+    "scope":"本流程仅估算可见表面，不提供真实尺度、内部结构或仿真参数。"
+  }
+}

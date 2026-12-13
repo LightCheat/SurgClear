@@ -1,0 +1,50 @@
+<mujoco model="SurgClear Table">
+  <!-- SI units. The top surface is at z = 0.75 m. -->
+  <statistic center="0 0 0.36" extent="1.72"/>
+  <visual>
+    <global azimuth="116" elevation="-24" fovy="36" offwidth="1280" offheight="800"/>
+    <quality shadowsize="4096"/>
+    <headlight ambient="0.42 0.42 0.44" diffuse="0.39 0.39 0.39" specular="0.1 0.1 0.1"/>
+  </visual>
+  <asset>
+    <texture name="grain" type="2d" file="assets/oak.png"/>
+    <material name="oak" texture="grain" specular="0.16" shininess="0.35"/>
+    <material name="steel" rgba="0.16 0.19 0.22 1" specular="0.42" shininess="0.45"/>
+    <material name="rubber" rgba="0.065 0.07 0.08 1" specular="0.05"/>
+    <texture name="tile" type="2d" builtin="checker" width="512" height="512"
+             rgb1="0.71 0.74 0.78" rgb2="0.675 0.705 0.745"/>
+    <material name="floor" texture="tile" texuniform="true" texrepeat="1 1" specular="0"/>
+  </asset>
+  <default>
+    <default class="frame">
+      <geom type="box" material="steel"/>
+      <default class="leg">
+        <geom size="0.028 0.028 0.34"/>
+      </default>
+      <default class="foot">
+        <geom size="0.029 0.029 0.01" material="rubber"/>
+      </default>
+    </default>
+  </default>
+  <worldbody>
+    <light pos="-1.5 -1.8 3.5" dir="1.5 1.8 -3.5" type="directional" diffuse="0.57 0.55 0.51"/>
+    <light pos="2 1 2" dir="-2 -1 -2" type="directional" diffuse="0.25 0.28 0.32" castshadow="false"/>
+    <geom name="floor" type="plane" size="0 0 0.1" material="floor"/>
+    <body name="table" childclass="frame">
+      <geom name="tabletop" pos="0 0 0.725" size="0.6 0.35 0.025" material="oak"/>
+      <site name="table_center" pos="0 0 0.75" size="0.001" rgba="0 0 0 0"/>
+      <geom pos="0 -0.27 0.666" size="0.492 0.015 0.034"/>
+      <geom pos="0  0.27 0.666" size="0.492 0.015 0.034"/>
+      <geom pos="-0.52 0 0.666" size="0.015 0.242 0.034"/>
+      <geom pos=" 0.52 0 0.666" size="0.015 0.242 0.034"/>
+      <geom class="leg" pos="-0.52 -0.27 0.36"/>
+      <geom class="leg" pos=" 0.52 -0.27 0.36"/>
+      <geom class="leg" pos="-0.52  0.27 0.36"/>
+      <geom class="leg" pos=" 0.52  0.27 0.36"/>
+      <geom class="foot" pos="-0.52 -0.27 0.01"/>
+      <geom class="foot" pos=" 0.52 -0.27 0.01"/>
+      <geom class="foot" pos="-0.52  0.27 0.01"/>
+      <geom class="foot" pos=" 0.52  0.27 0.01"/>
+    </body>
+  </worldbody>
+</mujoco>

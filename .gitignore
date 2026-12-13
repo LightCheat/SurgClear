@@ -1,0 +1,56 @@
+# Editor and local machine state
+/.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.log
+*.tmp
+*.bak
+
+# Credentials and workstation-specific configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.local/
+.npmrc
+
+# Dependencies, caches and local tests
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.test-*/
+*.onnx
+
+# Keep local captures and model outputs private by default.
+# The bundled illustrations and MuJoCo texture below are project inputs.
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.bmp
+*.tif
+*.tiff
+*.dcm
+*.mp4
+*.mov
+*.webm
+*.avi
+*.mkv
+*.blend
+*.blend[0-9]*
+*.glb
+*.gltf
+!/model-studio/intake/public/sample.webp
+!/model-studio/reconstruction/examples/kidney-rounded.blend
+!/model-studio/reconstruction/examples/kidney-surface.blend
+!/model-studio/reconstruction/examples/kidney-rounded.jpg
+!/model-studio/reconstruction/examples/kidney-surface.jpg
+!/mujoco-sim/assets/oak.png

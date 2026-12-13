@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SurgClear · 手术组织建模平台</title>
+<link rel="icon" href="/logo.svg"><link rel="stylesheet" href="/style.css">
+<script type="importmap">{"imports":{"three":"/three.js"}}</script>
+<script defer src="/icons.js"></script><script type="module" src="/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="/logo.svg" alt="">SurgClear</div>
+  <span class="product">手术组织建模平台</span>
+  <div class="actions">
+    <button id="history"><i data-lucide="folder-closed"></i><span>本地项目</span></button>
+    <button class="icon" id="help" title="使用指南" aria-label="使用指南"><i data-lucide="circle-help"></i></button>
+    <button id="account" class="chat"><img src="/chatgpt.svg" alt=""><span>Continue with ChatGPT</span></button>
+  </div>
+</header>
+<main>
+  <section class="viewport" id="viewport" aria-label="模型与素材预览">
+    <div id="scene"><img id="fallback" src="/sample.webp" alt="示例模型 · 肾脏及血管"></div>
+    <div id="preview" hidden></div>
+    <div id="busy" hidden role="status">正在建模、渲染并检查三视图…</div>
+    <div class="viewtop">
+      <div class="vtitle"><i data-lucide="scan-line"></i><strong id="vtitle">肾脏与血管</strong><span id="badge">解剖示意</span></div>
+      <button class="icon glass" id="expand" aria-label="全屏预览" title="全屏预览"><i data-lucide="maximize"></i></button>
+    </div>
+    <svg id="labels" aria-hidden="true"></svg>
+    <div id="tools" class="glass">
+      <button class="icon active" id="solid" title="实体显示" aria-label="实体显示"><i data-lucide="box"></i></button>
+      <button class="icon" id="wire" title="线框显示" aria-label="线框显示"><i data-lucide="hexagon"></i><svg class="lines" viewBox="0 0 24 24"><path d="M12 2V22M3 7L21 17M3 17L21 7M3 17L12 2L21 17Z"/></svg></button>
+      <button class="icon active" id="tag" aria-label="解剖标注" title="解剖标注"><i data-lucide="tags"></i></button><span></span>
+      <button class="icon" id="out" title="缩小" aria-label="缩小"><i data-lucide="minus"></i></button>
+      <button class="icon" id="in" title="放大" aria-label="放大"><i data-lucide="plus"></i></button>
+      <button class="icon" id="reset" title="重置视角" aria-label="重置视角"><i data-lucide="rotate-ccw"></i></button>
+    </div>
+    <div class="hint" id="hint"><i data-lucide="mouse"></i>拖动旋转 · 滚轮缩放</div>
+    <svg id="axis" viewBox="-46 -46 92 92" aria-label="坐标轴"></svg>
+    <div id="mediaTools" hidden><button class="glass" id="outline"><i data-lucide="scan"></i>勾画组织</button><button class="icon glass" id="prev" aria-label="上一项"><i data-lucide="chevron-left"></i></button><span></span><button class="icon glass" id="next" aria-label="下一项"><i data-lucide="chevron-right"></i></button></div>
+  </section>
+  <section class="side">
+    <div class="heading"><h1>组织表面建模</h1><button id="clear" hidden><i data-lucide="rotate-ccw"></i>新建</button></div>
+    <p class="sub">多图自动对齐，用其他视角的可见组织补回遮挡区域。</p>
+    <div class="label"><h2>手术影像</h2><button id="library"><i data-lucide="images"></i>历史素材</button><button id="trySample">示例影像</button><span id="count">0 / 20</span></div>
+    <input type="file" id="picker" accept=".jpg,.jpeg,.png,.webp,.mov,.webm,.mp4" multiple hidden>
+    <button id="drop">
+      <svg class="art" viewBox="0 0 84 68" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M25 8H15Q10 8 10 13V23M59 8H69Q74 8 74 13V23M10 45V55Q10 60 15 60H25M59 60H69Q74 60 74 55V45"/>
+        <rect x="19" y="17" width="46" height="34" rx="5" fill="#1a464f" stroke="#59daca" stroke-width="1.6"/>
+        <path d="M26 35h8l4-9 7 16 4-10 3 3h6" />
+      </svg>
+      <strong>拖入组织照片或手术视频</strong>
+      <span class="choose"><i data-lucide="upload"></i>选择影像</span>
+      <span class="formats">JPG、PNG、WebP、MP4、MOV、WebM</span>
+    </button>
+    <div id="thumbs" hidden></div>
+    <div id="archiveState" role="status">
+      <span id="archiveText">导入后自动暂存，生成时统一归档。请先脱敏</span>
+      <button id="archiveAction" hidden>查看路径</button>
+    </div>
+    <div class="options">
+      <label for="region">建模范围</label>
+      <select id="region"><option value="auto">自动选择组织</option><option value="full">完整视野</option></select>
+    </div>
+    <div class="label"><label for="prompt">建模要求 <span>（选填）</span></label><button id="agent"><i data-lucide="sparkles"></i>模型与推理设置</button></div>
+    <div class="prompt"><textarea id="prompt" maxlength="500" placeholder="如「精细网格、平缓起伏、湿润表面」。也可以描述需要保留的轮廓和纹理。"></textarea><small id="length">0 / 500</small></div>
+    <div class="options pipeline">
+      <label for="pipeline">建模方式</label>
+      <select id="pipeline"><option value="vision">ChatGPT 视觉分析</option><option value="local">本地规则</option></select>
+    </div>
+    <label class="desktopLaunch"><input id="launchBlender" type="checkbox" checked>自动启动 Blender 窗口并建模</label>
+    <div id="result" hidden>
+      <button id="viewModel"><i data-lucide="rotate-3d"></i>查看三维模型</button>
+      <button id="openBlender"><i data-lucide="external-link"></i>在 Blender 中打开</button>
+      <div id="summary"></div>
+      <button id="fusionInfo" hidden><i data-lucide="layers"></i><span></span></button>
+      <button id="reviewModel" hidden><img alt="正面、斜面和侧面渲染"><span>查看三视图与修正模型 <i data-lucide="arrow-up-right"></i></span></button>
+      <details id="report" hidden><summary>建模参数与导出检查</summary><div id="reportText"></div></details>
+      <div id="files"></div>
+    </div>
+    <div id="status" role="status"></div>
+    <div class="bottom">
+      <div class="commands">
+        <button id="save" class="secondary" title="将当前影像组合和建模要求保存为项目"><i data-lucide="save"></i><span>保存</span></button>
+        <button id="build" class="primary"><i data-lucide="box"></i><span>生成组织模型</span></button>
+      </div>
+      <p class="note"><i data-lucide="shield-check"></i><span id="pipelineNote">确认画面后发送给 ChatGPT · 仅供研究</span></p>
+    </div>
+  </section>
+</main>
+<dialog id="reviewDialog" aria-labelledby="reviewTitle">
+  <div class="heading"><h2 id="reviewTitle">三视图与模型修正</h2><button id="closeReview" class="icon" aria-label="关闭复核"><i data-lucide="x"></i></button></div>
+  <p id="reviewInfo"></p>
+  <div id="reviewBody" hidden>
+    <div id="reviewImages">
+      <figure><figcaption>建模参考图 · 深色遮罩区域不参与建模</figcaption><img id="reviewSource" alt="建模参考图"></figure>
+      <figure><figcaption>本次渲染 · 正面 / 斜面 / 侧面</figcaption><img id="reviewViews" alt="Blender 多角度渲染"></figure>
+    </div>
+    <details id="previousPanel" hidden><summary>对比上一版</summary><img id="previousViews" alt="上一版三视图"><a id="previousBlend" download>下载上一版 .blend</a></details>
+    <p id="reviewComment"></p>
+    <div class="reviewLocal">
+      <label for="editTool">本机调整</label>
+      <select id="editTool">
+        <option value="smooth">柔化起伏</option><option value="rounded">圆润示意体</option>
+        <option value="sheet">随形薄片</option><option value="surface">表面封底</option>
+        <option value="fuller">增加饱满度</option><option value="thinner">减小饱满度</option>
+        <option value="matte">降低光泽</option><option value="moist">增加光泽</option>
+      </select>
+      <button class="secondary" id="applyLocal">生成调整版</button>
+    </div>
+    <h3>ChatGPT 视觉复核</h3>
+    <div id="reviewCloud" hidden>
+      <div class="modelSettings">
+        <label class="options">模型<select id="reviewChoice"></select></label>
+        <label class="options">推理强度<select id="reviewEffort"></select></label>
+      </div>
+      <details><summary>查看本轮发送的文字</summary><pre id="reviewRequest"></pre></details>
+      <label class="checkReview"><input type="checkbox" id="reviewConsent">我已核对并有权向 OpenAI 发送上方的建模参考图（可能包含多张影像）、本次三视图和文字。只授权本轮，占用订阅额度。</label>
+      <button class="primary" id="sendReview" disabled>发送复核，必要时自动修正一轮</button>
+    </div>
+    <button id="retryReview" class="secondary" hidden>重新读取可用模型</button>
+  </div>
+  <p id="reviewStatus" role="status"></p>
+</dialog>
+<dialog id="planner" aria-labelledby="planTitle">
+  <div class="heading"><h2 id="planTitle">智能体建模方案</h2><button class="icon" id="endPlan" aria-label="关闭方案"><i data-lucide="x"></i></button></div>
+  <p id="planIntro"></p>
+  <section id="cloud" hidden>
+    <div class="heading"><strong>ChatGPT 规划</strong><a id="usageLink" href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">管理用量</a></div>
+    <p id="accountInfo"></p>
+    <button id="loadModels" class="secondary">读取账号可用模型</button>
+    <div id="cloudControls" hidden>
+      <div class="modelSettings">
+        <label class="options">模型<select id="modelChoice"></select></label>
+        <label class="options">推理强度<select id="effortChoice"></select></label>
+      </div>
+      <p id="effortHint"></p>
+      <div id="cloudInput" hidden>
+        <label class="options">规划输入<select id="inputMode"><option value="vision">图片与视频抽帧</option><option value="text">仅文字</option></select></label>
+        <div id="visionControls">
+          <p>先在本机保存项目并提取最多 6 张预览图，主视频最多 3 帧。请逐张检查画面与文字是否已脱敏。多图建模会在本机检查每个文件，参考图决定对齐坐标。</p>
+          <button id="prepareVision" class="secondary">在本机提取预览</button>
+          <div id="visionGallery"></div>
+          <label id="consentRow" hidden><input type="checkbox" id="imageConsent">我已检查画面，确认已脱敏且有权向 OpenAI 发送这些图片。</label>
+        </div>
+        <p id="sendNotice"></p>
+        <button id="sendPlan" class="primary">发送并规划</button>
+      </div>
+    </div>
+  </section>
+  <p id="planStatus" role="status"></p>
+  <section id="planCard" hidden>
+    <strong id="planOrigin"></strong>
+    <div id="planParams"></div>
+    <div id="planReview"></div>
+    <button id="executePlan" class="primary">采用此方案并生成</button>
+  </section>
+  <details id="messages" hidden><summary>查看提示词与请求全文</summary>
+    <h3>系统与专业工作流</h3><pre id="instructions"></pre>
+    <h3>用户输入</h3><pre id="userInput"></pre>
+  </details>
+</dialog>
+<dialog id="trace">
+  <div class="heading"><h2>勾画组织轮廓</h2><button id="discard" class="icon" aria-label="取消勾画"><i data-lucide="x"></i></button></div>
+  <p class="sub" id="traceTip">沿组织边缘逐点点击，至少选择三个点。完成后会新增一张透明背景的主影像，原文件保留。</p>
+  <canvas id="polygon" aria-label="在图像上逐点选择组织边缘"></canvas>
+  <div class="commands"><button id="undo" class="secondary">撤销一点</button><button id="apply" class="primary">使用选区</button></div>
+</dialog>
+<dialog id="dialog"><div class="heading"><h2></h2><button class="icon" id="close" aria-label="关闭"><i data-lucide="x"></i></button></div><div id="content"></div></dialog>
+</body>
+</html>

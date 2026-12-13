@@ -1,0 +1,1 @@
+器械分割使用 [MONAI endoscopic_tool_segmentation](https://huggingface.co/MONAI/endoscopic_tool_segmentation/tree/f0416a27d59516d9c1b6bec5181c9c33002c84fa) 的模型参数，许可见 [Apache 2.0](MONAI-LICENSE.txt)。本工程将原始 model.pt 校验后转换为固定输入尺寸的 tools.onnx，未用项目内影像训练或微调。转换脚本为 ../export_tools.py。深度模型来源见上级目录 README。

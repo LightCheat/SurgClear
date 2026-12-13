@@ -1,0 +1,20 @@
+{
+  "name":"surgclear-intake",
+  "version":"0.1.0",
+  "private":true,
+  "type":"module",
+  "engines":{"node":">=24.5"},
+  "scripts":{
+    "build":"tsc -p vendor/siwc/packages/local",
+    "start":"npm run build && node --use-env-proxy server.js",
+    "test":"npm run build && node --use-env-proxy --test test/*.test.js vendor/siwc/packages/local/test/*.test.mjs"
+  },
+  "dependencies":{
+    "@napi-rs/keyring":"2.1.2",
+    "@siwc/local":"file:vendor/siwc/packages/local",
+    "busboy":"1.6.0",
+    "three":"0.187.0",
+    "lucide":"0.577.0"
+  },
+  "devDependencies":{"@types/node":"^24","@types/proper-lockfile":"^4.1.4","typescript":"~5.9.3"}
+}
