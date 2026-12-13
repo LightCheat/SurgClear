@@ -1,50 +1,144 @@
-<mujoco model="SurgClear Table">
-  <!-- SI units. The top surface is at z = 0.75 m. -->
-  <statistic center="0 0 0.36" extent="1.72"/>
+<mujoco model="SurgClear Operating Table">
+  <!-- Static operating table in metres. The seat surface is at z = 0.750. -->
+  <statistic center="0 0 0.45" extent="1.88"/>
   <visual>
-    <global azimuth="116" elevation="-24" fovy="36" offwidth="1280" offheight="800"/>
-    <quality shadowsize="4096"/>
-    <headlight ambient="0.42 0.42 0.44" diffuse="0.39 0.39 0.39" specular="0.1 0.1 0.1"/>
+    <global azimuth="123" elevation="-23" fovy="35" offwidth="1280" offheight="800"/>
+    <quality shadowsize="4096" offsamples="4"/>
+    <map shadowclip="2.2" znear="0.004"/>
+    <headlight ambient=".34 .36 .40" diffuse=".31 .32 .33" specular=".16 .16 .16"/>
   </visual>
   <asset>
-    <texture name="grain" type="2d" file="assets/oak.png"/>
-    <material name="oak" texture="grain" specular="0.16" shininess="0.35"/>
-    <material name="steel" rgba="0.16 0.19 0.22 1" specular="0.42" shininess="0.45"/>
-    <material name="rubber" rgba="0.065 0.07 0.08 1" specular="0.05"/>
+    <material name="upholstery" rgba=".045 .245 .295 1" specular=".21" shininess=".24"/>
+    <material name="enamel" rgba=".80 .85 .87 1" specular=".36" shininess=".38"/>
+    <material name="steel" rgba=".51 .58 .63 1" specular=".77" shininess=".43"/>
+    <material name="chrome" rgba=".68 .76 .80 1" specular=".92" shininess=".62"/>
+    <material name="graphite" rgba=".115 .16 .195 1" specular=".36" shininess=".32"/>
+    <material name="rubber" rgba=".039 .058 .071 1" specular=".09"/>
+    <material name="aqua" rgba=".025 .63 .65 1" specular=".22"/>
     <texture name="tile" type="2d" builtin="checker" width="512" height="512"
-             rgb1="0.71 0.74 0.78" rgb2="0.675 0.705 0.745"/>
-    <material name="floor" texture="tile" texuniform="true" texrepeat="1 1" specular="0"/>
+             rgb1=".68 .72 .745" rgb2=".665 .705 .73"/>
+    <material name="floor" texture="tile" texuniform="true" texrepeat=".72 .72" specular=".02"/>
+
+    <!-- Dimensions below are full panel lengths, widths and heights. -->
+    <mesh name="head_pad" file="assets/rounded_panel.obj" scale=".275 .435 .066"/>
+    <mesh name="back_pad" file="assets/rounded_panel.obj" scale=".535 .544 .066"/>
+    <mesh name="seat_pad" file="assets/rounded_panel.obj" scale=".512 .544 .066"/>
+    <mesh name="leg_pad" file="assets/rounded_panel.obj" scale=".738 .260 .066"/>
+    <mesh name="head_tray" file="assets/rounded_panel.obj" scale=".272 .430 .040"/>
+    <mesh name="back_tray" file="assets/rounded_panel.obj" scale=".535 .537 .040"/>
+    <mesh name="seat_tray" file="assets/rounded_panel.obj" scale=".512 .537 .040"/>
+    <mesh name="leg_tray" file="assets/rounded_panel.obj" scale=".738 .254 .040"/>
+    <mesh name="drive" file="assets/rounded_panel.obj" scale=".495 .362 .088"/>
+    <mesh name="lower_column" file="assets/rounded_panel.obj" scale=".302 .278 .224"/>
+    <mesh name="column_trim" file="assets/rounded_panel.obj" scale=".309 .285 .018"/>
+    <mesh name="chassis" file="assets/rounded_panel.obj" scale=".866 .442 .074"/>
+    <mesh name="bumper" file="assets/rounded_panel.obj" scale=".872 .448 .028"/>
+    <mesh name="cover" file="assets/rounded_panel.obj" scale=".650 .417 .036"/>
   </asset>
   <default>
     <default class="frame">
       <geom type="box" material="steel"/>
-      <default class="leg">
-        <geom size="0.028 0.028 0.34"/>
+      <default class="pad">
+        <geom type="mesh" material="upholstery" friction=".8 .005 .0001"/>
       </default>
-      <default class="foot">
-        <geom size="0.029 0.029 0.01" material="rubber"/>
+      <default class="tray">
+        <geom type="mesh" material="enamel"/>
+      </default>
+      <default class="pivot">
+        <geom type="cylinder" zaxis="0 1 0" material="graphite" size=".035 .017"/>
+      </default>
+      <default class="mount">
+        <geom type="cylinder" zaxis="0 1 0" material="steel" size=".009 .025"/>
       </default>
     </default>
   </default>
   <worldbody>
-    <light pos="-1.5 -1.8 3.5" dir="1.5 1.8 -3.5" type="directional" diffuse="0.57 0.55 0.51"/>
-    <light pos="2 1 2" dir="-2 -1 -2" type="directional" diffuse="0.25 0.28 0.32" castshadow="false"/>
-    <geom name="floor" type="plane" size="0 0 0.1" material="floor"/>
+    <light pos="-1.6 -1.5 3.6" dir=".36 .38 -1" type="directional" diffuse=".60 .58 .55" specular=".62 .62 .62"/>
+    <light pos="-1.2 1.8 1.5" dir=".5 -.78 -.45" type="directional" diffuse=".21 .24 .28" specular=".38 .40 .42" castshadow="false"/>
+    <geom name="floor" type="plane" size="0 0 .1" material="floor"/>
     <body name="table" childclass="frame">
-      <geom name="tabletop" pos="0 0 0.725" size="0.6 0.35 0.025" material="oak"/>
-      <site name="table_center" pos="0 0 0.75" size="0.001" rgba="0 0 0 0"/>
-      <geom pos="0 -0.27 0.666" size="0.492 0.015 0.034"/>
-      <geom pos="0  0.27 0.666" size="0.492 0.015 0.034"/>
-      <geom pos="-0.52 0 0.666" size="0.015 0.242 0.034"/>
-      <geom pos=" 0.52 0 0.666" size="0.015 0.242 0.034"/>
-      <geom class="leg" pos="-0.52 -0.27 0.36"/>
-      <geom class="leg" pos=" 0.52 -0.27 0.36"/>
-      <geom class="leg" pos="-0.52  0.27 0.36"/>
-      <geom class="leg" pos=" 0.52  0.27 0.36"/>
-      <geom class="foot" pos="-0.52 -0.27 0.01"/>
-      <geom class="foot" pos=" 0.52 -0.27 0.01"/>
-      <geom class="foot" pos="-0.52  0.27 0.01"/>
-      <geom class="foot" pos=" 0.52  0.27 0.01"/>
+      <site name="table_center" pos="0 0 .750" size=".001" rgba="0 0 0 0"/>
+      <!-- Independent pads and rigid carriers. -->
+      <geom name="tabletop" class="pad" mesh="seat_pad" pos="0 0 .717"/>
+      <geom class="tray" mesh="seat_tray" pos="0 0 .664"/>
+      <geom pos="0 0 .641" size=".240 .251 .005" material="graphite"/>
+      <body name="backrest" pos="-.284 0 .664" axisangle="0 1 0 13">
+        <geom name="back_cushion" class="pad" mesh="back_pad" pos="-.2675 0 .053"/>
+        <geom class="tray" mesh="back_tray" pos="-.2675 0 0"/>
+        <geom pos="-.265 0 -.024" size=".252 .252 .005" material="graphite"/>
+        <replicate count="2" offset="0 .238 0">
+          <geom pos="-.541 -.119 -.019" size=".085 .013 .012"/>
+        </replicate>
+        <geom name="headrest" class="pad" mesh="head_pad" pos="-.689 0 .053"/>
+        <geom class="tray" mesh="head_tray" pos="-.689 0 0"/>
+        <geom pos="-.688 0 -.023" size=".121 .198 .004" material="graphite"/>
+        <replicate count="2" offset="0 .578 0">
+          <geom pos="-.285 -.289 0" size=".216 .006 .013" material="chrome"/>
+          <replicate count="3" offset=".177 0 0">
+            <geom class="mount" pos="-.462 -.289 0"/>
+          </replicate>
+        </replicate>
+      </body>
+      <replicate count="2" offset="0 .277 0">
+        <geom name="leg_cushion" class="pad" mesh="leg_pad" pos=".640 -.1385 .717"/>
+        <geom class="tray" mesh="leg_tray" pos=".640 -.1385 .664"/>
+        <geom pos=".64 -.1385 .641" size=".353 .113 .005" material="graphite"/>
+        <geom pos=".496 -.1385 .623" size=".235 .026 .014"/>
+      </replicate>
+
+      <!-- Section pivots, accessory rails and retaining studs on both sides. -->
+      <replicate count="2" offset="0 .546 0">
+        <replicate count="2" offset=".534 0 0">
+          <geom class="pivot" pos="-.270 -.273 .652"/>
+          <geom class="pivot" pos="-.270 -.273 .652" size=".025 .019" material="chrome"/>
+          <geom class="pivot" pos="-.270 -.273 .652" size=".014 .021" material="graphite"/>
+          <geom class="pivot" pos="-.270 -.273 .652" size=".006 .023" material="aqua"/>
+        </replicate>
+      </replicate>
+      <replicate count="2" offset="0 .578 0">
+        <geom pos="0 -.289 .664" size=".214 .006 .013" material="chrome"/>
+        <geom pos=".643 -.289 .664" size=".322 .006 .013" material="chrome"/>
+        <replicate count="3" offset=".173 0 0">
+          <geom class="mount" pos="-.173 -.289 .664"/>
+        </replicate>
+        <replicate count="4" offset=".19 0 0">
+          <geom class="mount" pos=".358 -.289 .664"/>
+        </replicate>
+      </replicate>
+
+      <!-- Tilting saddle and telescopic pedestal, fixed for this scene. -->
+      <geom class="tray" mesh="drive" pos="0 0 .596" material="steel"/>
+      <geom pos="0 0 .547" size=".192 .160 .010" material="graphite"/>
+      <geom pos="0 0 .503" size=".113 .106 .045" material="chrome"/>
+      <geom pos="0 0 .463" size=".126 .120 .008" material="graphite"/>
+      <geom pos="0 0 .421" size=".123 .116 .038"/>
+      <geom class="tray" mesh="column_trim" pos="0 0 .383" material="graphite"/>
+      <geom class="tray" mesh="column_trim" pos="0 0 .369" material="aqua"/>
+      <geom class="tray" mesh="lower_column" pos="0 0 .250"/>
+      <geom class="tray" mesh="column_trim" pos="0 0 .184" material="steel"/>
+      <geom pos="0 -.140 .300" size=".084 .004 .026" material="graphite"/>
+      <geom pos="-.044 -.145 .300" size=".022 .002 .010" material="aqua"/>
+      <replicate count="3" offset=".024 0 0">
+        <geom class="pivot" pos=".002 -.145 .300" size=".007 .002" material="enamel"/>
+      </replicate>
+
+      <!-- Low-profile mobile base and paired wheel hubs. -->
+      <geom class="tray" mesh="chassis" pos="0 0 .124"/>
+      <geom class="tray" mesh="bumper" pos="0 0 .095" material="graphite"/>
+      <geom class="tray" mesh="cover" pos="0 0 .162" material="steel"/>
+      <replicate count="2" offset=".742 0 0">
+        <replicate count="2" offset="0 .392 0">
+          <geom type="cylinder" pos="-.371 -.196 .078" size=".034 .017" material="graphite"/>
+          <geom class="pivot" pos="-.371 -.196 .045" size=".045 .026" material="rubber"/>
+          <geom class="pivot" pos="-.371 -.196 .045" size=".030 .028" material="steel"/>
+          <geom class="pivot" pos="-.371 -.196 .045" size=".016 .030" material="graphite"/>
+          <geom class="pivot" pos="-.371 -.196 .045" size=".007 .031" material="chrome"/>
+        </replicate>
+      </replicate>
+      <replicate count="2" offset=".186 0 0">
+        <geom pos="-.093 -.227 .093" size=".059 .037 .009" material="rubber" axisangle="1 0 0 15"/>
+        <geom pos="-.093 -.252 .096" size=".045 .004 .003" material="aqua"/>
+      </replicate>
     </body>
   </worldbody>
 </mujoco>

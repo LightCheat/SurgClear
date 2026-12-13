@@ -154,6 +154,8 @@ def test_real_blender(app,monkeypatch,tmp_path):
     assert get(x,'/api/jobs/'+j+'/TissueLab.blend').status_code==200
     assert get(x,'/api/jobs/'+j+'/engine.log').status_code==404
     assert (tmp_path/'asset'/j/'preview.bin').stat().st_size>100
+    from test_mujoco_export import check_export
+    check_export(app,x,j,app.assets/j/r['filename'],r['metrics'])
 
 
 def test_cancel_and_resubmit(app,monkeypatch):

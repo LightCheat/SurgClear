@@ -14,6 +14,7 @@
 <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
 <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
 <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></symbol>
+<symbol id="save" viewBox="0 0 24 24"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M7 3v6h9V3M7 21v-8h10v8"/></symbol>
 <symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
 </defs></svg>
 <header><div class="brand"><img src="/static/logo.svg" alt="">TissueLab</div><span class="bar"></span><span class="sub">组织建模工作台</span>
@@ -50,14 +51,27 @@
 </div>
 </aside>
 <article>
-<div class="topPreview"><div><h2 id="title">腹腔镜局部组织</h2><span id="badge">示例工程</span></div><div id="tabs"><button data-view="front" class="active">主视角</button><button data-view="side">侧视角</button><button data-view="clay">白模</button><button data-view="preview"><svg><use href="#cube"/></svg>3D</button></div></div>
+<div class="topPreview"><div><h2 id="title">腹腔镜局部组织</h2><span id="badge">示例工程</span></div><div id="tabs"><button data-view="front" class="active">主视角</button><button data-view="side">侧视角</button><button data-view="clay">白模</button><button data-view="preview"><svg><use href="#cube"/></svg>3D</button><button id="mjTab" data-view="mujoco" hidden>MuJoCo</button></div></div>
 <div id="stage"><img id="photo" src="/static/front.png" alt="建模效果"><canvas id="viewer" hidden></canvas>
 <button id="full" title="全屏预览" aria-label="全屏预览"><svg><use href="#expand"/></svg></button><span id="orbit" hidden>拖动旋转 · 滚轮缩放 · 双击复位</span>
 <div id="progress" hidden><div class="pulse"></div><h2 id="message"></h2><small id="elapsed"></small><progress id="meter" max="100"></progress><button id="cancel">取消任务</button></div></div>
-<div id="metrics"><div><small>独立组织</small><b id="parts">10</b></div><div><small>三角面</small><b id="faces">2,876,916</b></div><div><small>血管分支</small><b id="branches">215</b></div><div><small>输出格式</small><b>.blend</b></div></div>
+<div id="metrics"><div><small>独立组织</small><b id="parts">10</b></div><div><small>三角面</small><b id="faces">2,876,916</b></div><div><small>血管分支</small><b id="branches">215</b></div><div><small>输出格式</small><b id="outputType">.blend</b></div></div>
 <div id="caption"><svg><use href="#layers"/></svg><span id="desc">按图像范围构建具有厚度的独立网格，支持在Blender中分层编辑。</span></div>
 <div id="cost" hidden><span id="spent"></span><button id="costDetail" class="link">消耗明细</button></div>
-<div id="downloads" hidden><a id="blend" class="primary" download><svg><use href="#down"/></svg>下载Blender工程</a><a id="png" download>渲染图</a><a id="params" download>建模参数</a><a id="code" hidden download>曲面代码</a><button id="back" class="link">调整后再建模</button></div>
+<div id="downloads" hidden><button id="saveModels" class="primary" title="保存到本次建模的历史目录"><svg><use href="#save"/></svg><span>保存</span></button><a id="blend" download><svg><use href="#down"/></svg>下载Blender工程</a><a id="png" download>渲染图</a><a id="params" download>建模参数</a><a id="code" hidden download>曲面代码</a><button id="back" class="link">调整后再建模</button></div>
+<div id="saveInfo" hidden><div role="status"><strong id="savedLabel"></strong><small id="savedPath"></small></div><button class="link" id="showFolder">打开文件夹</button></div>
+<section id="mjPanel" aria-label="MuJoCo 转换" hidden>
+  <div class="mjInfo">
+    <strong id="mjTitle">MuJoCo 场景</strong>
+    <small id="mjStatus" role="status">保留组织颜色与纹理 · 静态展示</small>
+    <progress id="mjProgress" max="100" aria-label="转换进度" hidden></progress>
+  </div>
+  <div class="mjActions">
+    <a id="mjDownload" download hidden><svg><use href="#down"/></svg>下载 ZIP</a>
+    <button id="mjConvert" disabled><svg><use href="#layers"/></svg><span>转换为 MuJoCo</span></button>
+    <button id="mjOpen" hidden><svg><use href="#cube"/></svg>在 MuJoCo 中打开</button>
+  </div>
+</section>
 </article>
 </main>
 <footer><span>本机工作区 <i></i> 127.0.0.1</span><span>尺寸与遮挡区域为估计值，仅用于三维可视化</span></footer>

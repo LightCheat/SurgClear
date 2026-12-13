@@ -159,4 +159,6 @@ def test_direct_with_repair(app,monkeypatch,tmp_path):
     assert output.data==f.read_bytes() and 'attachment;' in output.headers['Content-Disposition']
     assert get(x,'/api/jobs/'+tag+'/geometry.txt').data.decode().strip().splitlines()==program().strip().splitlines()
     assert get(x,'/api/jobs/'+tag+'/history.json').status_code==404
+    from test_mujoco_export import check_export
+    check_export(app,x,tag,f,status['metrics'])
 

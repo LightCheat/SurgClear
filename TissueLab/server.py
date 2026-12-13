@@ -4,6 +4,8 @@ from pathlib import Path
 from flask import Flask, request, session, redirect, send_file, jsonify, abort
 from werkzeug.serving import make_server, WSGIRequestHandler
 from werkzeug.exceptions import HTTPException
+import mj_export
+import model_save
 from pipeline import BASE, Job, BLENDER, STYLES
 from media import extract
 from history import read_entry, archive, expose, import_old, PATTERN
@@ -22,7 +24,8 @@ def make_app(root,port=8743,asset_dir=None):
     app.config.update(SECRET_KEY=secrets.token_bytes(32),MAX_CONTENT_LENGTH=250*1024**2,
         SESSION_COOKIE_HTTPONLY=True,SESSION_COOKIE_SAMESITE='Lax',SESSION_COOKIE_NAME='tl_'+str(port))
     auth=Accounts(folder)
-    jobs={};sources={};catalogs={}
+    jobs={};sources={};catalogs={};conversions={}
+    saving=set()
     lock=threading.RLock()
     app.agent=auth
     origin=f'http://127.0.0.1:{port}'
@@ -30,7 +33,8 @@ def make_app(root,port=8743,asset_dir=None):
     def owner():return (sid(),auth.info(sid())['profile'])
     def active():
         with lock:
-            return any(j.status['state']=='running' for _,j in jobs.values())
+            return (any(j.status['state']=='running' for _,j in jobs.values()) or
+                    any(c.status['state']=='running' for c in conversions.values()))
     def identitybusy():
         with lock:
             return any(key[0]==sid() and j.status['state']=='running' for key,j in jobs.values())
@@ -196,6 +200,7 @@ def make_app(root,port=8743,asset_dir=None):
             meta=read_entry(outputs,d.name,profile)
             if not meta:continue
             item=expose(meta,jobs[d.name][1] if d.name in jobs else None)
+            item['saved']=model_save.saved_models(d)
             if item.get('usage'):item['usage']={k:v for k,v in item['usage'].items() if k!='steps'}
             records.append(item)
         return jsonify(records=records)
@@ -212,12 +217,72 @@ def make_app(root,port=8743,asset_dir=None):
                            views=views,archived=True)
         return jsonify(tag=token,frames=meta['frames'],settings=meta['settings'])
     @app.get('/api/jobs/<tag>')
-    def jobstatus(tag):return jsonify(visible(tag))
+    def jobstatus(tag):
+        item=visible(tag)
+        item['saved']=model_save.saved_models(outputs/tag)
+        return jsonify(item)
     @app.post('/api/jobs/<tag>/cancel')
     def cancel(tag):
         j=getjob(tag)
         if j.status['state']=='running':j.stop.set()
         return jsonify(done=True)
+    def model_source(tag):
+        item=visible(tag)
+        if item['state']!='done':abort(404)
+        source=outputs/tag/item['filename']
+        if source.is_symlink() or not source.is_file():abort(404)
+        return source
+    @app.post('/api/jobs/<tag>/save')
+    def save_result(tag):
+        source=model_source(tag)
+        with lock:
+            if tag in saving:raise Problem('该工程正在保存中。')
+            task=conversions.get(tag)
+            if task and task.status['state']=='running':raise Problem('请等待 MuJoCo 转换完成后再保存。')
+            saving.add(tag)
+        try:
+            return jsonify(saved=model_save.save_models(source))
+        finally:
+            with lock:saving.discard(tag)
+    @app.post('/api/jobs/<tag>/folder')
+    def show_folder(tag):
+        source=model_source(tag)
+        model_save.open_folder(source.parent)
+        return jsonify(opened=True)
+    @app.route('/api/jobs/<tag>/mujoco',methods=['GET','POST'])
+    def convert(tag):
+        source=model_source(tag)
+        with lock:
+            task=conversions.get(tag)
+            if task and task.status['state']=='running':return jsonify(task.status)
+            ready=mj_export.ready(source)
+            if ready:return jsonify(ready)
+            if request.method!='POST':
+                if task and task.status['state']=='error':return jsonify(task.status)
+                return jsonify(state='idle')
+            if tag in saving:raise Problem('请等待模型保存完成后再转换。')
+            if not BLENDER:raise Problem('未找到 Blender，请检查 BLENDER_EXE。')
+            if active():raise Problem('本机正在建模或转换，请稍后重试。')
+            if shutil.disk_usage(outputs).free < 1024**3:raise Problem('请先释放至少 1 GB 磁盘空间。')
+            task=conversions[tag]=mj_export.Conversion(source,BLENDER)
+            threading.Thread(target=task.run,daemon=True).start()
+            return jsonify(task.status),202
+    @app.get('/api/jobs/<tag>/mujoco/<name>')
+    def converted_file(tag,name):
+        source=model_source(tag)
+        ready=mj_export.ready(source)
+        if not ready:abort(404)
+        folder=source.parent/'mujoco'
+        if name=='preview.png' and ready['preview']:return send_file(folder/name)
+        if name=='download.zip':
+            return send_file(folder/mj_export.ARCHIVE,as_attachment=True,download_name=f'TissueLab_{tag}_MuJoCo.zip')
+        abort(404)
+    @app.post('/api/jobs/<tag>/mujoco/open')
+    def launch_mujoco(tag):
+        source=model_source(tag)
+        if not mj_export.ready(source):abort(404)
+        mj_export.open_viewer(source)
+        return jsonify(opened=True)
     @app.get('/api/jobs/<tag>/<name>')
     def download(tag,name):
         item=visible(tag)

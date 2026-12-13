@@ -24,7 +24,7 @@ function action(label,callback,primary=false){
   $('content').append(b);return b
 }
 $('close').onclick=()=>$('modal').close()
-$('help').onclick=()=>dialog('使用说明','<p>1. 上传同一场景的图片或视频，可混选最多8个文件，合计不超过250MB。视频在本机按时间分段筛选清晰帧，不使用音频。</p><p>2. 点击缩略图指定主视角，取消勾选即可排除画面。可裁去底部界面。上传前先去标识化。</p><p>3. 设置主视野宽度。无标尺时尺寸和背面只能估计。精细模式沿用示例工程的网格间距与渲染参数。</p><p>4. 本机的Blender负责生成实体与渲染。时间轴第1、2、3帧对应三个机位。完整工程保存在程序目录的asset的时间戳目录里。历史记录可查看结果、复用素材。</p><p>默认浮空建模，保留层间空隙。勾选“填补层间空隙”后，本机会单独生成可隐藏的补形网格，不额外请求模型。补形与组织的隐藏面可能交叠。</p><p>本地示例只重放预设形状，不发送素材或使用额度。真实素材需由本人授权订阅。'+usage+'</p>')
+$('help').onclick=()=>dialog('使用说明','<p>1. 上传同一场景的图片或视频，可混选最多8个文件，合计不超过250MB。视频在本机按时间分段筛选清晰帧，不使用音频。</p><p>2. 点击缩略图指定主视角，取消勾选即可排除画面。可裁去底部界面。上传前先去标识化。</p><p>3. 设置主视野宽度。无标尺时尺寸和背面只能估计。精细模式沿用示例工程的网格间距与渲染参数。</p><p>4. 本机的Blender负责生成实体与渲染。时间轴第1、2、3帧对应三个机位。完整工程保存在程序目录的asset的时间戳目录里。历史记录可查看结果、复用素材。</p><p>默认浮空建模，保留层间空隙。勾选“填补层间空隙”后，本机会单独生成可隐藏的补形网格，不额外请求模型。补形与组织的隐藏面可能交叠。</p><p>5. 点击“保存”，将 Blender 工程和已转换的 MuJoCo 场景一起打包到当前历史目录。再次保存将更新同一个模型包。</p><p>6. 结果下方点击“转换为 MuJoCo”。本机打包场景、组织网格和贴图。转换后点击 MuJoCo 标签可查看实际渲染，下载 ZIP 后请完整解压再打开 scene.xml。场景用于静态展示，未启用接触或软组织变形。</p><p>本地示例只重放预设形状，不发送素材或使用额度。真实素材需由本人授权订阅。'+usage+'</p>')
 function setFill(enabled){
   $('fillGaps').checked=enabled===true
   $('fillStatus').textContent=$('fillGaps').checked?'生成独立补形':'浮空建模'
@@ -101,6 +101,9 @@ function sync(){
   $('tabs').hidden=!!source&&!result
   $('metrics').hidden=!!source&&!result
   $('downloads').hidden=!result
+  syncSave()
+  $('mjPanel').hidden=!result
+  if(!result)$('mjTab').hidden=true
   $('back').hidden=!source||!result
   $('title').textContent=result?'组织建模结果':source?'主视角预览':'腹腔镜局部组织'
   $('badge').textContent=result?($('badge').dataset.demo==='true'?'本地示例 · 已完成':'已完成'):source?'仅在本机':'示例工程'
@@ -174,16 +177,18 @@ for(const k of ['dragover','drop','dragleave'])document.addEventListener(k,trap(
   if(k==='drop')await upload([...e.dataTransfer.files])
 }))
 function stats(m){
-  $('parts').textContent=m.objects;$('faces').textContent=Number(m.faces).toLocaleString('en-US');$('branches').textContent=m.branches
+  $('parts').textContent=m.objects;$('faces').textContent=$('faces').dataset.original=Number(m.faces).toLocaleString('en-US');$('branches').textContent=m.branches
 }
 async function view(name){
   let current=++epoch
+  $('outputType').textContent=name==='mujoco'?'.xml':'.blend'
+  $('faces').textContent=name==='mujoco'?$('mjTab').dataset.faces:$('faces').dataset.original
   let prefix=result?'/api/jobs/'+result+'/':'/static/'
   document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name))
   $('photo').style.clipPath=''
   $('viewer').hidden=$('orbit').hidden=name!=='preview'
   $('photo').hidden=name==='preview'
-  $('png').href=prefix+(name==='preview'?'front':name)+'.png'
+  $('png').href=prefix+(name==='mujoco'?'mujoco/preview':name==='preview'?'front':name)+'.png'
   if(name!=='preview'){$('photo').src=$('png').href;return}
   try{load3D??=viewer($('viewer'));await load3D(prefix+'preview.bin')}
   catch(e){if(current===epoch){await view('clay');toast(e.message)}}
@@ -351,8 +356,96 @@ $('quota').onclick=trap(async()=>{
   $('currentLimit').textContent=rate?'当前模型最近一次返回的限速窗口剩余 '+format(rate.remaining)+' Token。记录时间 '+new Date(rate.observed*1000).toLocaleTimeString()+ (rate.reset?'，当时距重置约'+rate.reset+'。':'。'):'当前模型暂无有效的限速窗口数据。'
   if(lastUsage)action('查看当前结果的Token明细',()=>breakdown(lastUsage))
 })
+let saved=null, savingTag='', convertingTag='', conversionVersion=0
+function syncSave(){
+  const saving=!!result&&savingTag===result
+  const waiting=!!result&&convertingTag===result
+  $('saveModels').disabled=busy||loading||saving||waiting
+  $('saveModels').querySelector('span').textContent=saving?'保存中…':'保存'
+  $('saveModels').title=waiting?'请等待 MuJoCo 转换完成':'保存到本次建模的历史目录'
+  $('saveInfo').hidden=!result||!saved
+  if(!result||!saved)return
+  const pending=!saved.mujoco&&!$('mjOpen').hidden
+  $('savedLabel').textContent=(saved.mujoco?'已保存 Blender 和 MuJoCo':'已保存 Blender')+
+    (pending?' · 再次保存可加入 MuJoCo':' · '+saved.savedAt.slice(11,19))
+  $('savedPath').textContent='TissueLab/asset/'+result+'/'+saved.filename
+}
+$('saveModels').onclick=trap(async()=>{
+  const tag=result
+  savingTag=tag;syncSave()
+  try{
+    const data=await api('jobs/'+tag+'/save',{})
+    if(result===tag)saved=data.saved
+    toast('模型已保存到 TissueLab/asset/'+tag+'/')
+  }finally{
+    if(savingTag===tag)savingTag=''
+    syncSave()
+  }
+})
+$('showFolder').onclick=trap(()=>api('jobs/'+result+'/folder',{}))
+
+async function refreshConversion(tag, start=false){
+  const version=++conversionVersion, path='jobs/'+tag+'/mujoco'
+  const active=()=>result===tag&&version===conversionVersion
+  convertingTag=tag
+  const button=$('mjConvert'), label=button.querySelector('span')
+  button.hidden=false;button.disabled=true
+  $('mjOpen').hidden=$('mjTab').hidden=$('mjDownload').hidden=$('mjProgress').hidden=true
+  syncSave()
+  $('mjTitle').textContent='MuJoCo 场景'
+  $('mjStatus').textContent=start?'准备转换…':'检查本地场景…'
+  label.textContent=start?'转换中…':'转换为 MuJoCo'
+  try{
+    let data=await api(path,start?{}:undefined)
+    while(active()&&data.state==='running'){
+      label.textContent='转换中…'
+      $('mjStatus').textContent=data.message
+      $('mjProgress').hidden=false;$('mjProgress').value=data.progress
+      await new Promise(resolve=>setTimeout(resolve,750))
+      if(!active())return
+      data=await api(path)
+    }
+    if(!active())return
+    $('mjProgress').hidden=true
+    if(data.state==='error')throw Error(data.message)
+    if(data.state==='done'){
+      button.hidden=true
+      $('mjTitle').textContent='MuJoCo 场景已就绪'
+      $('mjStatus').textContent=data.meshes+' 个网格 · '+data.textures+' 张贴图 · 静态展示'
+      $('mjDownload').href='/api/'+path+'/download.zip'
+      $('mjDownload').title='场景、网格和贴图 · '+(data.size/1048576).toFixed(1)+' MB'
+      $('mjDownload').hidden=$('mjOpen').hidden=false
+      $('mjTab').dataset.faces=format(data.triangles)
+      $('mjTab').hidden=!data.preview
+      if(start&&data.preview)await view('mujoco')
+    }else{
+      $('mjStatus').textContent='保留组织颜色与纹理 · 静态展示'
+      button.disabled=false
+    }
+  }catch(error){
+    if(!active())return
+    $('mjProgress').hidden=true
+    label.textContent='重试转换';button.disabled=false
+    $('mjStatus').textContent=error.message
+  }finally{
+    if(active()){convertingTag='';syncSave()}
+  }
+}
+$('mjConvert').onclick=()=>refreshConversion(result,true)
+$('mjOpen').onclick=trap(async()=>{
+  $('mjOpen').disabled=true
+  try{
+    await api('jobs/'+result+'/mujoco/open',{})
+    toast('正在本机打开 MuJoCo 窗口')
+  }catch(error){
+    await view('front')
+    await refreshConversion(result)
+    throw error
+  }finally{$('mjOpen').disabled=false}
+})
 async function displayResult(r){
-  result=r.tag;store.setItem('job',result)
+  result=r.tag;saved=r.saved;store.setItem('job',result)
+  refreshConversion(result)
   $('badge').dataset.demo=String(r.demo)
   stats(r.metrics);$('desc').textContent=r.summary
   $('blend').href='/api/jobs/'+result+'/'+encodeURIComponent(r.filename);$('blend').download=r.filename
@@ -387,6 +480,7 @@ function renderHistory(){
     const fill=done?(r.metrics?.filled?' · 已补形':r.settings.fillGaps?' · 未生成补形':' · 浮空建模'):''
     desc.append(el('strong',r.filename),el('small',r.created.replace('T',' ').slice(0,19)+' · '+methods[r.settings.mode]+fill))
     desc.append(el('small',[r.settings.model,r.settings.effort?'推理 '+r.settings.effort:'',summaryUsage(r.usage)].filter(Boolean).join(' · ')))
+    if(r.saved)desc.append(el('small',r.saved.mujoco?'已保存 Blender 和 MuJoCo':'已保存 Blender','savedMark'))
     if(!done)desc.append(el('small',r.message))
     const buttons=el('div','','historyButtons')
     if(done){
@@ -399,6 +493,11 @@ function renderHistory(){
       })
       const dl=el('a','下载模型','link');dl.href=base+encodeURIComponent(r.filename);dl.download=r.filename
       buttons.append(viewBtn,dl)
+      if(r.saved){
+        const folder=el('button','打开文件夹','link')
+        folder.onclick=trap(()=>api('jobs/'+r.tag+'/folder',{}))
+        buttons.append(folder)
+      }
     }
     if(r.canRestore){
       const restore=el('button','复用素材','link')

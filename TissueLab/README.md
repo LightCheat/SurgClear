@@ -61,6 +61,30 @@ env -u PYTHONPATH -u PYTHONHOME BLENDER_TEST=1 .venv/bin/python -m pytest tests 
 5. 确认后向OpenAI发送已选图像、造型笔记、宽度和相关设置。请只使用有权提交且已去除身份信息的素材。参数建模通常请求一次。试渲染校正会额外发送所选帧、初步参数与试渲染图，随后重新建模。取消任务无法追回已提交的请求或消耗的额度。
 6. 查看网页结果，下载按主图命名的.blend工程、建模参数plan.json和渲染图。结果保存在项目根目录的asset下，每次任务一个时间戳目录。Blender时间轴1至3帧切换机位。网页3D预览为简化几何，血管曲线与湿润材质请查看完整工程。
 
+## 保存模型到历史目录
+
+建模结束后点击 **保存**，也可以从“历史记录”进入“查看结果”后保存。模型包写入 `TissueLab/asset/<时间戳>/TissueLab_<时间戳>_models.zip`，与原有历史文件放在一起。保存成功后可点击 **打开文件夹** 定位到该目录。
+
+- 模型包包含当前归档的 `.blend` 工程。若已转换 MuJoCo，还会包含 `mujoco/scene.xml`、网格、贴图、清单和可用的预览图。完整解压后可直接打开场景。
+- 同一条记录重复保存会更新同一个包。若先保存 Blender 再转换 MuJoCo，请再次点击 **保存**。如在 Blender 中编辑过工程，请先在 Blender 中保存到原路径，再重新转换。
+- 原始素材和建模历史保留在原目录，模型包不收录上传的图片、视频或账号记录。保存不调用模型服务。
+
+## 将 Blender 工程转换为 MuJoCo
+
+1. 在建模结果下方点击 **转换为 MuJoCo**。旧工程可从“历史记录”中点击“查看结果”。转换直接读取归档的 `.blend`，在本机完成，无需再次提交图像或调用模型。
+2. 转换完成后，预览区会显示 MuJoCo 的实际渲染，可以点击“主视角”和“MuJoCo”对照。点击 **在 MuJoCo 中打开** 启动本机查看器。离屏渲染不可用时仍可下载已通过加载验证的场景。
+3. 也可点击 **下载 ZIP**，完整解压后加载 `scene.xml`。保留同级的 `meshes/` 和 `textures/` 目录。压缩包内包含组织网格、血管、贴图、对象名称和场景信息，分享前请检查内容。
+
+每次转换的文件位于 `TissueLab/asset/<时间戳>/mujoco/`。其中 `manifest.json` 对应原始对象和材质名称、场景尺寸（米）与网格数量。`preview.png` 是主视角渲染。原工程保留不变。若在 Blender 中修改并保存了归档工程，重新打开该条记录即可再次转换，之前的输出会备份到同级目录。排错时可查看该任务下的 `mujoco.log`。
+
+在 SurgClear 根目录也可用命令行加载场景。将示例时间戳换成实际工程的时间戳。
+
+```bash
+./TissueLab/.venv/bin/python -E mujoco-sim/simulate.py --scene TissueLab/asset/20261214_001111/mujoco/scene.xml
+```
+
+转换针对 TissueLab 生成的材质。脚本按场景单位应用世界变换，将 Tissue 顶点色烘焙为 PNG，保留平滑法线和曲线血管的材质分组，使用 [MuJoCo MSH 网格格式](https://mujoco.readthedocs.io/en/stable/XMLreference.html#asset-mesh) 存储网格与 UV。光泽、次表面散射和程序凹凸与 Blender Cycles 的显示会有差异。导出场景是静态模型，未设置碰撞、组织弹性或形变参数。
+
 ## 新版建模方式
 
 - 参数建模沿用按图像规划体块、沟槽、弯管和血管的工作流，适合快速建立组织场景。
