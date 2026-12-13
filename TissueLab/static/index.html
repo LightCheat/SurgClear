@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TissueLab · 组织建模工作台</title>
+<link rel="icon" href="/static/logo.svg"><link rel="stylesheet" href="/static/style.css">
+<script type="module" src="/static/app.js"></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></symbol>
+<symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M8 4l9 5"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+</defs></svg>
+<header><div class="brand"><img src="/static/logo.svg" alt="">TissueLab</div><span class="bar"></span><span class="sub">组织建模工作台</span>
+<div class="headRight"><span id="engine" class="status">正在检测Blender</span><button id="history"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 3 6.71M3 5v7h6M12 7v5l3 2"/></svg>历史记录</button><button id="help"><svg><use href="#info"/></svg>使用说明</button><button class="account" id="account">Continue with ChatGPT</button></div></header>
+<main>
+<aside>
+<div class="panelTitle"><h1>新建模型</h1><button class="link" id="reset">重置</button></div>
+<section>
+<div class="row"><h2>参考素材</h2><button id="sample" class="link">运行本地示例</button></div>
+<input hidden type="file" id="files" multiple accept=".webp,.png,.jpg,.jpeg,.bmp,.mp4,.mov,.avi,.mkv,.webm,.m4v">
+<button id="drop"><span class="lift"><svg><use href="#upload"/></svg></span><strong>拖入素材或<span>选择文件</span></strong><small>图片与视频可混选 · 最多8个文件，合计250MB</small></button>
+<div id="picked" hidden><div id="frames"></div><div class="row"><small id="frameCount"></small><button class="link" id="replace">重新选择</button></div>
+<small id="mainFile"></small><div class="row"><label for="crop">裁去底部界面</label><input id="crop" type="range" min="0" max="25" value="0"><output id="cropN">0%</output></div></div>
+</section>
+<section>
+<h2>建模参数</h2>
+<div class="row param"><span>建模方式</span><div class="seg" id="mode"><button data-method="standard" class="active">参数建模</button><button data-method="direct">直接建模</button></div></div>
+<p id="costWarning" hidden>模型将为素材编写曲面代码并对照试渲染修形。通常请求2次，修复时最多3次，耗时和Token消耗更高。</p>
+<div class="row param"><label for="width">主视野宽度</label><div class="field"><input type="number" id="width" min="10" max="600" value="128" step="any">mm</div></div>
+<div class="row param"><span>网格精度</span><div class="seg" id="quality"><button data-val="fast">快速</button><button data-val="normal" class="active">标准</button><button data-val="fine">精细</button></div></div>
+<div class="row param"><label for="vessels">生成表面血管</label><input type="checkbox" id="vessels" checked class="switch"></div>
+<label class="row param fillOption" for="fillGaps"><span>填补层间空隙 <small id="fillStatus" aria-live="polite">浮空建模</small></span><input type="checkbox" id="fillGaps" autocomplete="off"></label>
+<div class="row param"><label for="review">试渲染校正 <small>额外1次模型请求</small></label><input type="checkbox" id="review" class="switch"></div>
+</section>
+<section class="brief">
+<div class="row"><label for="note"><b>建模要求</b> <small>选填</small></label><small id="count">0 / 650</small></div>
+<textarea id="note" maxlength="650" rows="3" placeholder="例如，保留前景肠袢的弯曲和遮挡，加深左侧脂肪褶皱，忽略手术器械。"></textarea>
+<div id="modelRow" hidden><div class="row"><label for="model">视觉模型</label><button id="refresh" class="link">刷新列表</button></div><select id="model" aria-label="视觉模型"></select>
+<div class="row param"><label for="effort">推理强度</label><select id="effort"><option value="">模型默认</option></select></div>
+<small id="effortHint"></small></div>
+</section>
+<div class="foot"><div class="row usageRow"><small id="remaining">登录后可查询用量</small><button id="quota" class="link">用量详情</button></div><span id="billing">选定素材后，通过ChatGPT授权建模</span>
+<button class="primary" id="run"><svg><use href="#cube"/></svg><span id="runText">选择素材</span><svg><use href="#arrow"/></svg></button>
+</div>
+</aside>
+<article>
+<div class="topPreview"><div><h2 id="title">腹腔镜局部组织</h2><span id="badge">示例工程</span></div><div id="tabs"><button data-view="front" class="active">主视角</button><button data-view="side">侧视角</button><button data-view="clay">白模</button><button data-view="preview"><svg><use href="#cube"/></svg>3D</button></div></div>
+<div id="stage"><img id="photo" src="/static/front.png" alt="建模效果"><canvas id="viewer" hidden></canvas>
+<button id="full" title="全屏预览" aria-label="全屏预览"><svg><use href="#expand"/></svg></button><span id="orbit" hidden>拖动旋转 · 滚轮缩放 · 双击复位</span>
+<div id="progress" hidden><div class="pulse"></div><h2 id="message"></h2><small id="elapsed"></small><progress id="meter" max="100"></progress><button id="cancel">取消任务</button></div></div>
+<div id="metrics"><div><small>独立组织</small><b id="parts">10</b></div><div><small>三角面</small><b id="faces">2,876,916</b></div><div><small>血管分支</small><b id="branches">215</b></div><div><small>输出格式</small><b>.blend</b></div></div>
+<div id="caption"><svg><use href="#layers"/></svg><span id="desc">按图像范围构建具有厚度的独立网格，支持在Blender中分层编辑。</span></div>
+<div id="cost" hidden><span id="spent"></span><button id="costDetail" class="link">消耗明细</button></div>
+<div id="downloads" hidden><a id="blend" class="primary" download><svg><use href="#down"/></svg>下载Blender工程</a><a id="png" download>渲染图</a><a id="params" download>建模参数</a><a id="code" hidden download>曲面代码</a><button id="back" class="link">调整后再建模</button></div>
+</article>
+</main>
+<footer><span>本机工作区 <i></i> 127.0.0.1</span><span>尺寸与遮挡区域为估计值，仅用于三维可视化</span></footer>
+<dialog id="drawer"><div class="row"><h2>历史记录</h2><button id="drawerClose" aria-label="关闭历史记录">×</button></div>
+<input type="search" id="findRecord" placeholder="搜索文件名、日期或模型" aria-label="搜索历史记录">
+<small id="historyInfo"></small><div id="records"></div></dialog>
+<dialog id="modal"><button id="close" aria-label="关闭">×</button><div id="content"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

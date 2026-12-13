@@ -1,0 +1,13 @@
+local/
+asset/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.log
+*.blend*
+.env
+.python/
+!/static/front.png
+!/static/side.png
+!/static/clay.png
