@@ -9,10 +9,14 @@ SurgClear 是一个在本机运行的手术影像建模与三维展示工程。�
 | 在手术台上查看训练假人、腹部开口和已导出的组织 | [MuJoCo 手术台](mujoco-sim/README.md) · [启动脚本](mujoco-sim/simulate.py) | 交互式三维窗口或 PNG 预览图 |
 | 比较组织表面出血、流动和低处积血 | [液膜演示](mujoco-sim/bleeding.py) · [刚体粒子演示](mujoco-sim/bleeding_particles.py) | 交互窗口、WebP 动画或 PNG 单帧 |
 | 对比两种连续液面的吸引效果并采集数据 | [网格液量场](mujoco-sim/suction_grid.py) · [虚拟粒子](mujoco-sim/suction_particles.py) | 吸引量、奖励、RGB、深度、掩码与液量图 |
+| 随机重置出血环境，对比方案 3 的两种三维粒子求解器 | [PBF](mujoco-sim/suction_pbf.py) · [SPH](mujoco-sim/suction_sph.py) | 缓慢起流、吸引交互、可复现的多轮轨迹 |
+| 模拟电刀烟雾和血液蒸汽，练习清除遮挡 | [烟雾演示](mujoco-sim/smoke_demo.py) · [参数和采集](mujoco-sim/README.md#烟雾和血液蒸汽) | 三维粒子、吸除量、术野可见度、RGB、深度与烟雾遮罩 |
+| 自动生成、编辑和复现多点出血及电刀烟雾 | [场景生成器](mujoco-sim/scenario_demo.py) · [使用说明](mujoco-sim/README.md#自动化手术场景生成器) | YAML 配置、事件时间表、批量数据集与逐步运行记录 |
+| 查看固定立柱与松灵 PiPER 双臂持械运动 | [双臂模型](mujoco-sim/piper/) · [启动与控制](mujoco-sim/README.md#松灵-piper-双臂) | 双臂全景、腕部近景、立柱背面与关节轨迹 |
 
 两个网页工作台独立运行，各自管理登录和历史记录。**要把组织放进假人腹部，请从 TissueLab 开始。** 当前转换功能读取 TissueLab 生成的 Blender 工程。
 
-> 仅供研究和可视化展示。模型的尺寸、深度、背面和遮挡区域可能来自估算，不能用于临床诊断、测量或手术规划。当前手术台、假人和组织为静态展示，未模拟软组织形变或器械接触。
+> 仅供研究和可视化展示。模型的尺寸、深度、背面和遮挡区域可能来自估算，不能用于临床诊断、测量或手术规划。手术台、假人和组织使用静态几何。演示通过位置判断器械接触，未求解接触力或软组织形变。
 
 ## 快速开始
 
@@ -79,6 +83,44 @@ job=TissueLab/asset/20261214_020106
 ```
 
 两个入口都显示连续的血液表面。默认自动追踪积血，按方向键手动移动吸口，按 `S` 开关吸引，按 `Backspace` 重播。用 `--headless --record mujoco-sim/.local/records` 采集 8 秒的带标签数据。实际移除量单独记录在 `suction_step_ml`。参见 [吸引演示和数据采集](mujoco-sim/README.md#吸引演示和数据采集)。
+
+### 6. 对比 PBF 和 SPH 并随机重置
+
+```bash
+job=TissueLab/asset/20261214_020106
+./TissueLab/.venv/bin/python -E mujoco-sim/suction_pbf.py --tissue "$job" --seed 40
+./TissueLab/.venv/bin/python -E mujoco-sim/suction_sph.py --tissue "$job" --seed 40
+```
+
+首次运行需要支持 C++17 的 g++ 或 clang++。不传种子时自动随机。用相同种子对比两个求解器时，出血位置、峰值流量和目标总量相同。按 `Backspace` 更换随机环境，按 `R` 重播本轮。详细参数见 [方案 3 与随机重置](mujoco-sim/README.md#方案-3-与随机重置)。
+
+### 7. 观察血液蒸汽和烟雾吸引
+
+```bash
+./TissueLab/.venv/bin/python -E mujoco-sim/smoke_demo.py \
+  --tissue TissueLab/asset/20261214_020106 --kind steam --seed 40
+```
+
+默认演示先产烟，第 3.4 秒开启吸引，第 6.4 秒停止加热。将 `steam` 改为 `cut` 或 `coag` 观察切割或凝血烟雾。按 `R` 重播，按 `V` 在斜视和俯视之间切换。完整操作、导出视频和训练接口见 [烟雾和血液蒸汽](mujoco-sim/README.md#烟雾和血液蒸汽)。
+
+按 `G` 或在启动时加上 `--global`，可以在手术台全景旁同步观察术野、刀尖和吸口的运动轨迹。详见 [全景观察器械运动](mujoco-sim/README.md#全景观察器械运动)。
+
+### 8. 生成和复现手术场景
+
+```bash
+./TissueLab/.venv/bin/python -E mujoco-sim/scenario_demo.py \
+  --tissue TissueLab/asset/20261214_020106 --type mixed --difficulty hard --seconds 10 --seed 40
+```
+
+点击「开始仿真」观察多点出血和多次电刀接触。点击右侧时间表中的某个事件，再点击组织可以移动位置。按 F5 重播，按 Backspace 换下一轮。配置和结果保存在 `mujoco-sim/scenario_dataset/`。新环境还需安装 [场景生成器依赖](mujoco-sim/scenario_generator/requirements.txt)。详见 [批量生成、课程等级和历史记录](mujoco-sim/README.md#自动化手术场景生成器)。
+
+### 9. 查看松灵 PiPER 双臂
+
+```bash
+./TissueLab/.venv/bin/python -E mujoco-sim/smoke_demo.py --piper --seed 40 --blood
+```
+
+默认加载最近导出的 TissueLab 组织。按 `1` 看全景、`2` 看夹爪、`3` 看铝型材立柱。左臂持电刀，右臂持吸引器。想单独检查安装位置，可执行 `./TissueLab/.venv/bin/python -E mujoco-sim/simulate.py --piper`。更多用法见 [松灵 PiPER 双臂](mujoco-sim/README.md#松灵-piper-双臂)。
 
 ## 使用自己的影像
 

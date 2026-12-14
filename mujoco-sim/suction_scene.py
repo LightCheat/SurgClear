@@ -4,14 +4,18 @@ from scipy.ndimage import gaussian_filter
 
 from bleeding import BloodScene, NAME, add_film
 from bleeding_demo import GRID
+from bleed_episode import BleedEpisodes
+
+DEFAULT_STOP = object()
 
 
-def add_nozzle(spec):
+def add_nozzle(spec, body=None):
     """A kinematic, downward-facing tip in the same scene as the tissue."""
     import mujoco as mj
 
     spec.add_material(name='cannula_steel', rgba=[.64, .74, .78, 1], specular=.9, shininess=.44)
-    body = spec.worldbody.add_body(name='suction_tool', mocap=True, pos=[0, 0, 1.1])
+    if body is None:
+        body = spec.worldbody.add_body(name='suction_tool', mocap=True, pos=[0, 0, 1.1])
     body.add_site(name='suction_tip', pos=[0, 0, 0], size=[.001]*3, rgba=[0]*4)
     # Group 5 keeps the tool out of the one-time ray cast for the surface.
     def tube(a, b, radius, material='cannula_steel', **extra):
@@ -26,7 +30,8 @@ def add_nozzle(spec):
                   material='cannula_steel', contype=0, conaffinity=0, group=5)
     axis = np.array([1., .45, .85])
     tube(elbow, elbow+.19*axis, .00245)
-    tube(elbow+.055*axis, elbow+.19*axis, .0048, '', rgba=[.045, .177, .215, 1])
+    tube(elbow+.055*axis, elbow+.19*axis, .0048, '', name='suction_handle',
+         rgba=[.045, .177, .215, 1])
     for u in (.053, .058, .071, .074):
         tube(elbow+u*axis, elbow+(u+.0018)*axis, .0052)
     tube(elbow+.007*axis, elbow+.014*axis, .0029, '', name='suction_band')
@@ -35,21 +40,46 @@ def add_nozzle(spec):
 class SuctionScene(BloodScene):
     """Use step(dt) without a renderer for rollouts, or with the shared viewer."""
 
-    def __init__(self, tissue, source=None, rate=.85, radius=14., flow=3.5,
-                 gap=1.5, start=2., stop=4., manual=False, tip=None):
+    fluid_solver = False
+
+    def __init__(self, tissue, source=None, rate=None, radius=14., flow=None,
+                 gap=1.5, start=None, stop=DEFAULT_STOP, manual=False, tip=None, *,
+                 randomize=False, seed=None, volume=None, ramp=1.6, continuous=False):
+        self.randomize = self.fluid_solver or randomize or seed is not None or volume is not None
+        self.piper = None
+        self.episodes = None
+        self.fixed_source = source is not None
+        if self.randomize:
+            self.episodes = BleedEpisodes(seed, rate, volume, ramp, continuous)
+        if flow is None:
+            flow = .6 if self.randomize else 3.5
+        if start is None:
+            start = 4. if self.randomize else 2.
+        if stop is DEFAULT_STOP:
+            stop = None if self.randomize else 4.
+        if continuous:
+            stop = None
         self.radius, self.flow = radius, flow
         self.initial_gap = gap
         self.start, self.stop = start, stop
         self.initial_manual = manual
         self.initial_tip = tip
-        super().__init__(tissue, source, rate)
+        super().__init__(tissue, source, rate if rate is not None else .85)
 
     def add_effect(self, spec):
         self.faces = add_film(spec, self.axis, dynamic=True)
-        add_nozzle(spec)
+        if getattr(self, 'use_piper', False):
+            from piper import add_pair
+            self.mounts = add_pair(spec, tools=True)
+            add_nozzle(spec, self.mounts[1])
+        else:
+            add_nozzle(spec)
 
     def setup(self, bed, pos):
         m = self.model
+        if self.episodes:
+            dx = (self.axis[1]-self.axis[0])*1000
+            self.episodes.bind(bed, self.tissue_hits, dx, pos if self.fixed_source else None)
         self.texture_id = m.texture(NAME).id
         adr = m.tex_adr[self.texture_id]
         self.texture = m.tex_data[adr:adr+GRID*GRID*3].reshape(-1, 3)
@@ -74,7 +104,28 @@ class SuctionScene(BloodScene):
         self.texture[:, 1] = (3+9*shade)*(1-specular)+203*specular
         self.texture[:, 2] = (12+10*shade)*(1-specular)+191*specular
 
+    def reset(self, seed=None):
+        if seed is not None:
+            if not self.episodes:
+                raise ValueError('请先启用随机出血模式。')
+            self.episodes.next_seed = seed
+        super().reset()
+
     def clear_effect(self):
+        if self.piper:
+            self.piper.home(self.data)
+        if self.episodes:
+            e = self.episodes
+            pos = e.draw()
+            self.rate = e.peak
+            self.film = self.state_type(e.bed, e.dx, pos, self.rate, self.rim)
+            e.attach(self.film)
+            f = self.film
+            target = '持续' if e.limit is None else f'{e.limit:.3f} mL'
+            if getattr(self, 'with_blood', True):
+                print(f'种子 {e.seed}  {self.model.geom(e.geom_id).name}  '
+                      f'出血点 {np.round(np.r_[f.source_xy, f.source_z], 2)} mm  '
+                      f'峰值 {e.peak:.3f} mL/s  总量 {target}  渐增 {e.ramp:g} s')
         self.auto = not self.initial_manual
         self.pump = False
         self.stop_time = self.stop if self.auto else None
@@ -99,7 +150,11 @@ class SuctionScene(BloodScene):
 
     def _place_tool(self):
         import mujoco as mj
-        self.data.mocap_pos[self.tool_id] = (self.tip+self.origin)*.001
+        target = (self.tip+self.origin)*.001
+        if self.piper:
+            self.piper.place(self.data, 1, target)
+        else:
+            self.data.mocap_pos[self.tool_id] = target
         color = [.04, .95, .84, 1.] if self.pump else [1., .53, .085, 1.]
         for name in ('suction_light', 'suction_band'):
             self.model.geom(name).rgba[:] = color
@@ -109,12 +164,17 @@ class SuctionScene(BloodScene):
         """Manual control in mm. XY from opening centre, absolute world Z or surface follow."""
         if not np.isfinite([x, y]).all() or (z is not None and not np.isfinite(z)):
             raise ValueError('吸口位置必须为有限数值。')
+        xy = np.clip([x, y], -self.film.half, self.film.half)
+        height = self.film.height_at(xy)+self.gap if z is None else z
+        if self.piper:
+            # Reject an unreachable manual command before changing pump/control state.
+            self.piper.place(self.data, 1, (np.r_[xy,height]+self.origin)*.001)
         self.auto = False
         self.stop_time = None
         self.pump = bool(pump)
         self.fixed_z = z
-        self.tip[:2] = np.clip([x, y], -self.film.half, self.film.half)
-        self.tip[2] = self.film.height_at(self.tip[:2])+self.gap if z is None else z
+        self.tip[:2] = xy
+        self.tip[2] = height
         self._place_tool()
 
     def _autopilot(self, dt):
@@ -147,6 +207,9 @@ class SuctionScene(BloodScene):
         if self.tip[2] >= clearance-1e-8:
             self.tip[:2] = xy
 
+    def advance_auxiliary(self, dt, inside):
+        """Advance optional effects with the same tool position and time step."""
+
     def advance(self, n):
         import mujoco as mj
         f = self.film
@@ -164,13 +227,19 @@ class SuctionScene(BloodScene):
             if self.stop_time is not None and f.time+1e-9 >= self.stop_time:
                 self.bleeding = False
                 self.stop_time = None
-            f.bleeding = self.bleeding
+            if self.episodes:
+                f.rate = self.episodes.step_rate(dt, self.bleeding, f.emitted_ml)
+            f.bleeding = self.bleeding and f.rate > 0
             f.advance(dt)
+            if (self.episodes and self.episodes.limit is not None and
+                    f.emitted_ml >= self.episodes.limit-1e-12):
+                self.bleeding = f.bleeding = False
             x, y = f.indices(self.tip[:2])
             inside = self.tip[2] <= f.bed[y, x]
             collision |= inside
             if self.pump and not inside:
                 f.suction(self.tip, self.radius, self.flow*dt)
+            self.advance_auxiliary(dt, inside)
             integral += f.volume_ml*dt
             n -= batch
         self._place_tool()
@@ -194,6 +263,12 @@ class SuctionScene(BloodScene):
                             remaining_ml=f.volume_ml, overflow_ml=f.overflow_ml,
                             balance_error_ml=f.emitted_ml-f.sucked_ml-f.volume_ml-f.overflow_ml,
                             reward=reward, total_reward=self.total_reward)
+        if self.episodes:
+            e = self.episodes
+            self.metrics.update(seed=e.seed, source_geom=self.model.geom(e.geom_id).name,
+                                source_x_mm=f.source_xy[0], source_y_mm=f.source_xy[1],
+                                source_z_world_mm=f.source_z, peak_ml_s=e.peak, ramp_s=e.ramp,
+                                target_ml=e.limit, rate_ml_s=emitted/dt if dt else 0.)
         self.previous = self.tip.copy()
 
     def report(self):

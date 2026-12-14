@@ -186,3 +186,281 @@ print(scene.film.snapshot()["volume_ml"].sum())
 ```
 
 **适用边界**　当前吸管由运动学位姿驱动，接触代价来自吸口中心与高度图的相交检测。没有机械臂关节、整根吸管的接触力或组织形变。两种方案均基于从上方可见的静态表面，无法表示完全遮挡的多层空腔。血液是简化的体积与运动模型，流量、奖励系数和阻尼为演示参数，未经临床或实物标定。
+
+## 方案 3 与随机重置
+
+在工程根目录运行。使用相同的组织、种子和参数，两个求解器会收到同一组出血条件。首次启动会调用本地 g++ 或 clang++，把 [C++17 求解器](fluid/solver.cpp) 编译到 `mujoco-sim/.local/fluid/`。后续按源码哈希复用，无需 GPU 或额外的 Python 包。没有激活 Conda 时可用 `./TissueLab/.venv/bin/python -E` 代替 `python`。
+
+```bash
+conda activate surgclear
+job=TissueLab/asset/20261214_020106
+
+# 对比同一组初始条件，省略 --seed 可在每次启动时随机
+python mujoco-sim/suction_pbf.py --tissue "$job" --seed 40
+python mujoco-sim/suction_sph.py --tissue "$job" --seed 40
+```
+
+| 入口 | 本地求解方法 |
+| --- | --- |
+| [PBF](suction_pbf.py) | 预测三维位置，按邻域密度进行 4 轮压缩约束投影，再重建速度并做 XSPH 平滑。内部步长最大 2 ms。参考 [Position Based Fluids](https://mmacklin.com/pbf_sig_preprint.pdf)。 |
+| [SPH](suction_sph.py) | 弱可压缩 SPH。由密度和线性状态方程计算压力，使用对称压力项、黏性项和短距离稳定项推进。内部步长最大 0.5 ms。参考 [Particle-Based Fluid Simulation for Interactive Applications](https://matthias-research.github.io/pages/publications/sca03.pdf)。 |
+
+两种实现共用三维邻域搜索、重力、表面接触、体积记录和吸引判定。MuJoCo 负责手术台、组织、吸引管和相机。求解器直接更新粒子位置和速度，连续液面用于显示和生成相机标签。渲染会把粒子体积投影回高度图，两个求解器的画面可能相近。碰撞和遮挡仍基于静态高度图，无法描述完全被上层组织遮住的空间。参数用于演示，未经血液实验标定。
+
+### 每轮如何重置
+
+- 两个新入口默认启用随机化。原来的 `suction_grid.py` 和 `suction_particles.py` 可加 `--randomize` 或 `--seed 40` 启用同一套规则。
+- 启动时从上方投射 MuJoCo 射线，记录每个采样点最先命中的网格和高度。随机候选区须连续命中同一组织网格并满足局部高度差限制。排除底板、内壁、空隙和网格交界。新粒子从出血点附近半径 1.9 mm 内的真实命中位置产生，第一颗位于中心。找不到有效区域时会报错。
+- 每轮在候选网格单元中随机选一个中心，峰值流量均匀抽取 0.12～0.22 mL/s，目标总量均匀抽取 0.38～0.65 mL。初始液量为零，前 1.6 s 采用平滑曲线从零增到峰值，默认前 0.5 s 最多约 0.0091 mL。达到总量后停止新增，已有液体继续流动。
+- 自动演示默认在第 4 秒开启吸引，最大吸引流量 0.6 mL/s。自动吸口读取仿真内部的液量图来选目标。用 `--manual` 手动操作，方向键移动，`S` 开关吸引，`Enter` 开关出血。手动暂停出血后再开启，会重新缓慢起流，累计上限保留。
+- 按 `Backspace` 清空液体、粒子、吸引状态、计时和奖励，切换下一轮种子。按 `R` 使用当前种子重新开始。两种重置都保留组织模型和相机。指定首轮种子后，第 k 轮种子为首轮种子加 k−1。
+
+| 参数 | 用途 |
+| --- | --- |
+| `--source X Y` | 固定出血点，使用相对腹部中心的毫米坐标，程序从可见组织网格取得 Z |
+| `--rate 0.15` / `--volume 0.5` | 分别固定峰值流量或本轮累计出血上限，其余未固定项继续随机 |
+| `--ramp 2` | 调整渐增时间，单位秒 |
+| `--continuous` | 取消总量上限，保留缓慢起流，与 `--volume` 互斥 |
+| `--start 5` / `--stop 6` | 更改自动吸引开始时间或提前关闭出血的时间，单位秒 |
+| `--episodes 3 --seconds 8` | 离线运行三轮，每轮 8 秒。WebP 顺序播放各轮，PNG 仅保存末轮最后一帧 |
+
+### 采集与训练调用
+
+```bash
+# 连续采集三轮，含相机数据和逐步状态。只需统计时可把 --record 目录改成 --csv 新文件.csv
+python mujoco-sim/suction_sph.py --tissue "$job" --seed 40 \
+  --headless --episodes 3 --seconds 8 --record mujoco-sim/.local/records
+```
+
+随机模式的 `steps.csv` 每行附带 `episode`、`seed`、`source_geom`、出血点 XYZ、峰值、渐增时间、目标总量和本步平均流量。静态 `surface.npz` 保存 `tissue_geom_id`，负值表示没有命中组织。每帧单独保存本轮 `source_mm`、`source_geom_id` 和 `episode`。方案 3 还会保存粒子相对密度 `particle_relative_density`，它是最近一次求解时的核密度与参考密度之比。
+
+以下 Python 代码从 `mujoco-sim` 目录运行。
+
+```python
+from suction_pbf import PBFScene
+
+env = PBFScene("../TissueLab/asset/20261214_020106", seed=40, manual=True)
+env.step(0.05)
+print(env.metrics)
+env.reset()          # 下一组位置、峰值和总量
+env.reset(seed=40)   # 恢复指定种子的初始状态
+env.command(0, 0, pump=True)
+env.step(0.05)
+print(env.metrics["suction_step_ml"], env.metrics["reward"])
+```
+
+运行 `python -m unittest discover -s mujoco-sim` 可从根目录检查两个求解器、出生点、渐增曲线、重置重播、守恒和原有功能。
+
+## 烟雾和血液蒸汽
+
+[交互演示](smoke_demo.py) 在同一组织上显示左侧虚拟电刀、右侧吸引管和烟雾。下方读数依次为接触及吸引状态、目标可见度、累计产烟、吸引清除、自然消散、场内剩余。
+
+从工程根目录启动。Ubuntu 下可用现有 `surgclear` 环境，也可将 `python` 替换成 `./TissueLab/.venv/bin/python -E`。交互窗口需要 GLFW 和兼容模式 OpenGL 3.3，离线渲染使用 EGL。导出 MP4 还需要 `imageio-ffmpeg`，已在 `surgclear` 中验证。
+
+```bash
+conda activate surgclear
+job=TissueLab/asset/20261214_020106
+python mujoco-sim/smoke_demo.py --tissue "$job" --kind steam --seed 40
+```
+
+| 模式 | 烟源条件 |
+| --- | --- |
+| `--kind cut`，默认 | 刀尖沿组织表面移动，接触并加热时连续产烟 |
+| `--kind coag` | 接触时脉冲式产烟，平均产烟量较低 |
+| `--kind steam` | 自动开启液膜出血。刀尖停在出血点上，接触处液层厚度超过 0.025 mm 才产生蒸汽。蒸汽上升更快、寿命更短 |
+
+自动演示在 0.4 秒接触，3.4 秒开启吸引并移向烟柱，6.4 秒停止加热并提起电刀。自动吸引根据接触点和气流定位，供观察效果和构造对照。它直接读取场景状态，未训练视觉策略。用 `--start 99` 可在 10 秒演示中关闭吸引。用 `--manual` 从接触加热、泵关闭的状态开始手动操作。
+
+### 全景观察器械运动
+
+从工程根目录运行以下命令，左侧自由相机显示手术台、假人和两件器械，右侧同步显示术野、末端轨迹和坐标。
+
+```bash
+python mujoco-sim/smoke_demo.py --global --tissue TissueLab/asset/20261214_020106 --kind cut --seed 40
+```
+
+橙色表示刀尖，青色表示吸口。XY 为俯视轨迹，XZ 为侧视轨迹。两张图都以本轮初始目标点为原点，每格 10 mm，保留最近 10 秒。空心圆为轨迹起点，实心圆为当前末端。坐标相对目标点，CSV 中的 XY 相对腹部开口中心，Z 是世界坐标高度。
+
+默认模式下，两件器械是独立的 MuJoCo `mocap` 刚体。[运动脚本](smoke_simulator/scene.py) 和 [吸引管控制](suction_scene.py) 直接更新位置，保持朝向固定。启用 [松灵 PiPER 双臂](#松灵-piper-双臂) 后，器械刚性安装在腕部，由逆运动学求解关节位置。
+
+- **电刀** 初始悬在目标上方 10 mm。切割和凝血时，水平偏移按 `x = 6 sin(1.18 t)`、`y = 3 sin(1.67 t)` 变化（mm，t 为秒）。向下投射射线获取组织高度，若无命中或相邻高度跳变达到 1 mm，保留上一个有效点。蒸汽模式固定水平位置并跟随液面。加热结束后抬起 18 mm。
+- **吸引器** 默认从旁侧等待位出发。目标水平位置为接触点加上 0.55 秒的气流漂移量和固定偏移 `(4, -1) mm`。默认目标高度比接触点高 37 mm，沿目标方向每秒最多推进 115 mm，另外按地形修正安全间距。用 `--tip X Y` 可以锁定水平目标。
+
+加上 `--no-hud` 可仅显示全景。加上 `--preview mujoco-sim/global.mp4` 可导出视频。`--record` 保存主相机的原始 RGB 和深度，不含标注、近景或轨迹图。切换相机不会改变仿真时间步或器械控制。
+
+| 操作 | 效果 |
+| --- | --- |
+| `S`、方向键、Page Up / Page Down | 开关吸引、水平移动、升降吸口，每次移动 4 mm。操作后由用户控制吸口，`A` 切换自动跟踪 |
+| Enter、`U`、`I J K L` | 开关加热、提起 12 mm 或放下、沿组织移动电刀（水平每步 2 mm）。操作后由用户控制电刀，抬起时停止产烟 |
+| `B` | 在开启血液的场景中切换出血 |
+| `G`、Home | 切换全景和近景、恢复相机初始位置。全景下左键旋转、右键平移、滚轮缩放 |
+| `V` | 切换术野俯视和斜视。全景模式下只更改右上角近景 |
+| 空格、`R`、Backspace、Esc | 暂停或继续、重播本轮、换下一组随机参数、退出 |
+
+省略 `--seed` 随机初始化。每轮从射线命中组织的连续表面选取位置，并随机化基准产烟速率和水平气流。保持种子和操作相同可重播。
+
+- `--source X Y --fixed` 指定组织上的接触区并固定电刀。可重复添加 `--extra-source X Y` 作为同步加热的附加烟源。XY 相对腹部开口中心，单位 mm。
+- `--blood` 让切割或凝血时同时出血。烟雾版使用网格液膜，电刀和吸口共享同一组织坐标。烟量、液量独立核算，蒸汽不会扣除液量。
+- `--rate 1.2 --wind 6 2 --intensity 1.1` 分别指定基准产烟速率（U/s）、水平气流（mm/s）和光学厚度倍率。凝血、蒸汽和时间调制会改变瞬时速率。
+- `--reach 68 --angle 54 --gap 37` 设置吸引范围（mm）、锥形半角（度）和自动吸口高度（mm）。`--start` 和 `--end` 分别指定自动吸引开始时间和加热结束时间（s）。
+
+### 导出视频和训练数据
+
+```bash
+# 视频包含统计栏。用 --no-hud 隐藏，或用 .webp 导出动画、.png 导出末帧
+python mujoco-sim/smoke_demo.py --tissue "$job" --kind steam --seed 40 \
+  --preview mujoco-sim/steam.mp4 --seconds 10
+
+# 每轮包含初始帧，此后每秒 20 帧。省略 --headless 可以采集手动操作
+python mujoco-sim/smoke_demo.py --tissue "$job" --kind cut --seed 40 \
+  --headless --episodes 2 --seconds 5 --record mujoco-sim/.local/records
+```
+
+`--record` 在指定目录新建 `Smoke_时间戳` 子目录。只需要统计时，改用 `--headless --csv 新文件.csv`，跳过图形上下文和逐帧图像。训练接口也可直接调用，以下代码在 `mujoco-sim` 中运行。
+
+```python
+from smoke_simulator.scene import SmokeScene
+
+env = SmokeScene("../TissueLab/asset/20261214_020106", seed=40, manual=True)
+x, y, z = env.anchor
+env.command_cautery(x, y, lift=0, powered=True)
+env.command(x, y, z + 32, pump=True)
+env.step(0.05)
+print(env.metrics["smoke_removed_step_u"], env.metrics["visibility"], env.metrics["reward"])
+particles = env.smoke.snapshot()
+env.reset(seed=40)
+```
+
+- `steps.csv` 按 `episode`、`frame` 对齐时间、种子、工具状态、两套收支和奖励。每个活跃粒子代表 1/128 U 相对烟量。累计产烟等于吸除、自然消散和剩余量之和。只有进入捕获区的粒子计入 `smoke_removed_step_u`，消散单列在 `smoke_expired_step_u`。血液以 mL 计量。
+- `surface.npz` 提供组织高度场、几何 ID、世界坐标偏移和吸引参数。逐帧 NPZ 保存无统计栏的 `rgb`、场景深度 `depth_m`、沿视线累加的光学厚度 `smoke_density`、不透明度 `smoke_alpha`、相机、器械、烟源、粒子和液膜状态。深度指向实体表面。粒子 XYZ 为 mm，XY 相对开口、Z 为世界高度。加上 `world_offset_mm` 后除以 1000 可转换为 MuJoCo 世界坐标（m）。
+- `visibility` 是初始接触点周围半径 17 mm 圆盘上方的平均垂直透光率，范围 0 到 1。该指标与观察角度无关，忽略器械和噪声纹理。评估实际相机某一片区域时，使用该区域内 `1 - smoke_alpha` 的平均值。
+- 默认单步 `reward` 为本步吸除量加上 0.6 倍可见度变化，再减去 0.5 倍的吸口接触标志乘步长（秒）。血液奖励单列为 `blood_reward`。可见度改善也可能来自漂移或消散，可用关闭吸引的同种子轨迹比较。
+
+[三维粒子](smoke_simulator/particles.py) 受浮升、平滑扰动、气流、阻尼和锥形吸引影响。组织高度场阻挡吸引路径。粒子随时间扩大、淡出，由 [OpenGL 渲染器](smoke_simulator/renderer.py) 使用朝向相机的噪声软粒子绘制，逐像素与 MuJoCo 场景深度比较。U 是仿真相对量。模型未标定真实烟雾浓度、温度、蒸发量、负压或流场。
+
+在有 EGL 的机器上，从工程根目录执行 `SMOKE_GL_TEST=1 python -m unittest discover -s mujoco-sim` 可额外验证前景遮挡与粒子光学厚度叠加。
+
+## 自动化手术场景生成器
+
+[场景入口](scenario_demo.py) 使用固定的 TissueLab 模型，按种子生成出血和电刀接触事件。[生成与校验](scenario_generator/generator.py)、[表面采样](scenario_generator/surface_sampler.py)、[调度](scenario_generator/event_scheduler.py)、[MuJoCo 接入](scenario_generator/scene.py) 和 [历史记录](scenario_generator/scenario_manager.py) 各自独立。沿用现有的网格液膜和三维烟雾求解器，未改动 PBF、SPH 或单独的烟雾演示。
+
+### 启动编辑器
+
+以下命令均在工程根目录运行。现有的 TissueLab 虚拟环境已装好 PyYAML。新环境在安装原工程依赖后，执行 `python -m pip install -r mujoco-sim/scenario_generator/requirements.txt`。窗口还需要 Tk、Pillow 和 EGL。无窗口批量仿真无需 Tk 和图形上下文。
+
+```bash
+py=./TissueLab/.venv/bin/python
+job=TissueLab/asset/20261214_020106
+"$py" -E mujoco-sim/scenario_demo.py --tissue "$job" --type mixed --difficulty hard --seed 40 --seconds 10
+```
+
+省略 `--tissue` 时选用本地最新的 TissueLab 时间戳目录中已导出的模型。使用 `--config` 时默认读取配置中记录的模型路径。
+
+1. 在左侧选择场景、难度、分区、数量和作用组织。速率留空时随机采样。点「生成并保存」应用左侧参数，「换种子」会生成一组新参数。默认关闭自动吸引，勾选后重新生成即可观察吸除效果。
+2. 红色 B 表示出血点，蓝色 S 表示电刀接触点。点右侧时间表的一行暂停并选中事件，再点组织移动位置。点击「编辑所选事件」修改起始时间、持续时间、速率、渐增时间、初始积血或电刀模式和相对功率。成功修改后保存新配置并回到零时刻。
+3. 点「开始仿真」运行或暂停。按 F5 按当前配置重播。按 Backspace 或点「下一轮」使用下一个种子重新生成。重播手动调整过的场景请加载 YAML 或选择历史记录。
+4. 底部历史列表可载入本地配置。用「另存 YAML」导出独立副本。换模型后须重新采样，几何指纹不匹配时程序拒绝套用旧坐标。
+
+### 场景与难度
+
+| 参数 | 作用 |
+| --- | --- |
+| `--type clean / blood / smoke / mixed` | 干净、出血、电刀烟雾或混合，默认 mixed |
+| `--difficulty easy / medium / hard` | 每种启用的污染源分别为 1、1–2、2–3 个，同时调整强度、时间分布、组织选择和位置间距 |
+| `--blood-count`、`--smoke-count` | 覆盖难度对应的数量，每种最多 3 个 |
+| `--blood-organ`、`--smoke-organ` | 指定 geom 名，使用 `--list-organs` 查看编号、名称和可见格数。沿用导出模型的名称，不推断解剖分类 |
+| `--blood-rate`、`--smoke-rate` | 分别指定出血峰值（mL/s）和标称烟量（U/s）。实际烟量还受相对功率、切割或凝血模式和时间调制影响 |
+| `--seconds`、`--auto` | 每轮 4–600 秒，默认 15 秒。自动吸引示范优先跟随正在产烟的接触点，其他时间跟踪积血 |
+| `--split training / validation / testing` | 分开存放，分区与用户种子共同派生独立随机序列。建议为正式实验再分配不重叠的种子范围 |
+| `--level 1 / 2 / 3 / 4` | 课程预设依次为单源、同类多源、动态交替、困难混合。预设自行决定类型、难度和数量，不能同时指定这三类参数 |
+
+### 批量生成和复现
+
+```bash
+# 查看组织名称
+"$py" -E mujoco-sim/scenario_demo.py --tissue "$job" --list-organs
+
+# 只校验并写出 20 份配置，每轮种子加一
+"$py" -E mujoco-sim/scenario_demo.py --tissue "$job" --type mixed --difficulty medium \
+  --split training --seed 1000 --episodes 20 --generate-only
+
+# 按课程等级执行 3 轮，记录每步结果
+"$py" -E mujoco-sim/scenario_demo.py --tissue "$job" --level 4 --auto --split validation \
+  --seed 20000 --episodes 3 --headless
+
+# 找到首轮配置并重播。去掉 --headless 即可在编辑器中打开
+cfg=$(find mujoco-sim/scenario_dataset/training -path '*/scenario_1000_*/config.yaml' -print -quit)
+"$py" -E mujoco-sim/scenario_demo.py --config "$cfg" --headless
+
+# 从已装 imageio-ffmpeg 的 surgclear 环境导出对照视频，也支持 WebP 动画和 PNG 末帧
+conda activate surgclear
+python mujoco-sim/scenario_demo.py --tissue "$job" --seed 40 --difficulty hard --seconds 10 \
+  --auto --preview mujoco-sim/auto-example.mp4
+```
+
+按配置内容生成场景 ID。默认目录为 `mujoco-sim/scenario_dataset/<分区>/<场景ID>/`，可用 `--dataset` 更改。配置、运行结果和视频默认仅在本机保存，Git 忽略这些输出。
+
+- `config.yaml` 保存种子、物理随机序列种子、组织路径与几何指纹、采样后的全部事件及气流。
+- `metadata.json` 包含模型的 geom 和 mesh 编号、名称、时间表和运行库版本。只生成配置时不会创建虚构的实验结果。
+- `runs/<时间戳>/steps.csv` 记录初始状态和每 0.05 秒的指标，包括各出血点和各接触事件的累计产生量。`runs/<时间戳>/result.json` 保存本轮结果，场景目录的 `result.json` 保存最近一次结果。中途结束时 `complete` 为假。多次重播保留各次记录。
+- `position` 是接触点世界坐标（m），`local_position` 是编译后网格局部坐标（m）。三角面按面积加权采样，结合重心坐标、朝向、可见网格及向下射线校验。`emission_position` 沿表面法向偏移 0.05 mm，供烟雾粒子使用。液膜只向命中同一组织的邻近网格注入。
+- `initial_blood_volume` 在零时刻注入，计入液量总账。后续出血按渐增曲线启动。多个出血点可同时工作。单把虚拟电刀在切割和凝血接触间抬起并移动，两次接触至少相隔 0.12 秒。烟雾扩散和自然消散可以重叠。
+- 同一配置可重建初始场景与事件。跨平台浮点或渲染结果可能有微小差异。该工具不保存任意时刻的物理状态快照。电刀移动、吸引和相对功率均为仿真近似。
+
+### Python 调用
+
+在 `mujoco-sim` 下可直接创建并重置环境。只调用场景类时不写磁盘，按需使用 `Dataset`。
+
+```python
+from scenario_generator.generator import Options
+from scenario_generator.scene import ScenarioScene
+from scenario_generator.scenario_manager import Dataset
+
+scene = ScenarioScene("../TissueLab/asset/20261214_020106", seed=40,
+                      options=Options(kind="mixed", difficulty="hard", seconds=10))
+db = Dataset()
+db.begin(scene)
+try:
+    while scene.elapsed < scene.duration:
+        scene.step(0.05)
+        db.log.save(scene)
+finally:
+    db.finish(scene)
+config = scene.config
+scene.reset()               # 下一组种子
+scene.reset(config=config)  # 精确重建已保存的事件
+```
+
+## 松灵 PiPER 双臂
+
+在工程根目录运行。模型和网格已随 [piper](piper/) 模块放在本地，不需要 ROS、网络或真实机械臂。
+
+```bash
+py=./TissueLab/.venv/bin/python
+job=TissueLab/asset/20261214_020106
+
+# 空夹爪，查看手术台、两台机械臂与固定立柱
+"$py" -E mujoco-sim/simulate.py --piper
+
+# 左臂持电刀、右臂持吸引器，使用已有出血和烟雾演示
+"$py" -E mujoco-sim/smoke_demo.py --piper --seed 40 --blood --tissue "$job"
+
+# 运行多事件场景，点击「双臂 / 术野」切换相机
+"$py" -E mujoco-sim/scenario_demo.py --piper --type mixed --difficulty hard \
+  --seconds 10 --seed 40 --auto --tissue "$job"
+```
+
+在 `smoke_demo.py` 里按 `1` 查看手术台全景、`2` 查看双腕和器械、`3` 查看立柱背面。也可以在启动时传入 `--arm-view 1`、`2` 或 `3`。按 `G` 在双臂与术野之间切换。左键旋转，右键平移，滚轮缩放。原来的吸引器和电刀按键继续有效。`--piper` 模式下可省略 `--tissue`，默认加载最近导出的 TissueLab 模型。
+
+两根 80 × 80 mm 槽型立柱固定在手术台远侧，配有底板、锚栓、顶部安装板。以开口中心在地面的投影为原点，X 正方向朝假人足部，Y 正方向朝立柱，Z 向上。两根立柱中心距为 960 mm。安装面高度按两件器械的握持位置和吸口弯头分别选取。
+
+| 机械臂 | 安装面中心 XYZ（m） | 器械 | MuJoCo 关节名 |
+| --- | --- | --- | --- |
+| 左臂 | (-0.48, 0.38, 0.96) | 电刀 | `left_joint1` 至 `left_joint6` |
+| 右臂 | (0.48, 0.38, 0.90) | 吸引器 | `right_joint1` 至 `right_joint6` |
+
+空夹爪模式可以用原生 MuJoCo 控制器查看关节运动。Python 中用 `load_table(tissue, piper=True)` 生成模型，通过 `mj_resetDataKeyframe(model, data, model.key("piper_home").id)` 恢复预设姿态。持械模式用 `SmokeScene(..., piper=True)` 或 `ScenarioScene(..., piper=True)`。仅改变机器人选项即可复用已有组织配置。重播历史配置时仍需在命令行加 `--piper`。
+
+持械演示把两件器械作为各自腕部的固定子刚体，沿用原任务的目标位置和固定朝向。每次更新使用雅可比矩阵和阻尼最小二乘逆解，在关节限位内更新关节位置及控制目标。手动指定不可达点时保留原姿态。CSV 中 `left_j1_rad` 到 `right_j6_rad` 为两臂转角，`left_error_mm` 和 `right_error_mm` 为实际末端和目标间的距离，`piper_contacts` 为该帧 MuJoCo 场景接触数。烟雾采集的 NPZ 还包含 `piper_qpos`、`piper_ctrl` 和正运动学计算出的真实仿真器械位姿。
+
+该模式用于观察关节运动及验证几何布局。立柱固定于世界坐标，未做结构或锚固强度计算。器械为刚性安装，没有求解夹持滑移、接触力、轨迹避障和实机速度限制。接触计数仅覆盖启用碰撞的几何体，不能据此判断实机安全性。

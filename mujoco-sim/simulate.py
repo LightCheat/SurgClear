@@ -110,20 +110,30 @@ def table_spec(tissue=None):
     return table
 
 
-def load_table(tissue=None):
-    return table_spec(tissue).compile()
+def load_table(tissue=None, *, piper=False):
+    spec = table_spec(tissue)
+    if piper:
+        from piper import add_pair
+        add_pair(spec)
+        spec.stat.center = [0., .095, .70]
+        spec.visual.global_.azimuth = 92.
+        spec.visual.global_.elevation = -21.
+    return spec.compile()
 
 
 def main():
     parser = argparse.ArgumentParser(description="SurgClear 手术台仿真")
     parser.add_argument("--preview", type=Path, metavar="PNG", help="保存预览图后退出")
     parser.add_argument("--abdomen", action="store_true", help="从上方近距离查看假人腹部")
+    parser.add_argument("--piper", action="store_true", help="安装双 PiPER 机械臂与固定铝型材立柱")
     scene = parser.add_mutually_exclusive_group()
     scene.add_argument("--tissue", type=Path, metavar="PATH",
                        help="在训练假人腹部加载 TissueLab 的 scene.xml、导出目录、历史目录或 ZIP")
     scene.add_argument("--scene", type=Path, help="单独加载指定 MJCF 场景，不添加手术台")
     args = parser.parse_args()
 
+    if args.scene and args.piper:
+        parser.error("--piper 仅适用于手术台场景。")
     if args.scene and args.abdomen:
         parser.error("--abdomen 仅适用于手术台假人场景。")
 
@@ -133,7 +143,7 @@ def main():
 
     try:
         model = (mujoco.MjModel.from_xml_path(str(args.scene.expanduser()))
-                 if args.scene else load_table(args.tissue))
+                 if args.scene else load_table(args.tissue, piper=args.piper))
     except (OSError, ValueError, zipfile.BadZipFile) as exc:
         parser.error(str(exc))
     if args.abdomen:
@@ -141,6 +151,8 @@ def main():
         model.light_castshadow[:] = 0
         model.vis.headlight.diffuse[:] = [.20, .20, .20]
     data = mujoco.MjData(model)
+    if args.piper:
+        mujoco.mj_resetDataKeyframe(model, data, model.key("piper_home").id)
     mujoco.mj_forward(model, data)
 
     if args.preview:

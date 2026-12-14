@@ -164,14 +164,19 @@ class VirtualBlood(Terrain):
             self.volumes = np.pad(self.volumes, (0, n))
         ids = free[:count]
         k = self.serial+np.arange(count)
-        angle = k*2.39996323
-        direction = np.column_stack((np.cos(angle), np.sin(angle)))
-        r = 2.2*np.sqrt((k*.754877666 % 1)+.01)
-        xy = np.clip(self.source_xy+r[:, None]*direction, -self.half, self.half)
-        self.xyz[ids, :2] = xy
-        self.xyz[ids, 2] = self.sample(self.bed+self.depth, xy)+.1
-        self.velocity[ids, :2] = direction*22
-        self.velocity[ids, 2] = 0
+        if hasattr(self, 'emit_sites'):
+            # All random-episode births start exactly at a verified mesh hit.
+            self.xyz[ids] = self.emit_sites[k % len(self.emit_sites)]
+            self.velocity[ids] = 0.
+        else:
+            angle = k*2.39996323
+            direction = np.column_stack((np.cos(angle), np.sin(angle)))
+            r = 2.2*np.sqrt((k*.754877666 % 1)+.01)
+            xy = np.clip(self.source_xy+r[:, None]*direction, -self.half, self.half)
+            self.xyz[ids, :2] = xy
+            self.xyz[ids, 2] = self.sample(self.bed+self.depth, xy)+.1
+            self.velocity[ids, :2] = direction*22
+            self.velocity[ids, 2] = 0
         self.volumes[ids] = amount/count
         self.serial += count
         self.emitted_ml += amount

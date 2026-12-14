@@ -12,12 +12,12 @@ def labels(scene, paused=False):
     import mujoco as mj
     m = scene.metrics
     mode = 'AUTO' if scene.auto else 'MANUAL'
-    name = 'GRID' if scene.__class__.__name__ == 'GridScene' else 'VIRTUAL'
+    name = getattr(scene, 'label', 'GRID' if scene.__class__.__name__ == 'GridScene' else 'VIRTUAL')
     def switch(on):
         return 'ON' if on else 'OFF'
 
     status = 'PAUSED' if paused else f"{m['time_s']:.2f} s"
-    return [
+    text = [
         (mj.mjtFont.mjFONT_NORMAL, mj.mjtGridPos.mjGRID_TOPLEFT,
          f"{name}   {mode}\nSource\nSuction",
          f"{status}\n{switch(scene.bleeding)}\n{switch(scene.pump)}"),
@@ -27,6 +27,13 @@ def labels(scene, paused=False):
         (mj.mjtFont.mjFONT_NORMAL, mj.mjtGridPos.mjGRID_BOTTOMRIGHT,
          'Last step\nReturn', f"{m['suction_step_ml']:.4f} mL\n{m['total_reward']:+.3f}"),
     ]
+    if scene.episodes:
+        e = scene.episodes
+        limit = 'OPEN' if e.limit is None else f'{e.limit:.3f} mL'
+        text.append((mj.mjtFont.mjFONT_NORMAL, mj.mjtGridPos.mjGRID_TOPRIGHT,
+                     'Seed\nRate\nTarget',
+                     f"{e.seed}\n{m['rate_ml_s']:.3f} mL/s\n{limit}"))
+    return text
 
 
 def render_hud(renderer, scene):
@@ -52,9 +59,15 @@ class Capture:
             self.folder = Path(root)/f'{scene.__class__.__name__}_{tag}'
             self.folder.mkdir(mode=0o700, parents=True)
             csv_path = self.folder/'steps.csv'
-            np.savez_compressed(self.folder/'surface.npz', **scene.film.grid_data(),
+            surface = scene.film.grid_data()
+            if scene.episodes:
+                del surface['source_mm']  # the source can change on every reset
+                surface['tissue_geom_id'] = scene.tissue_hits
+            else:
+                surface['bleed_ml_s'] = scene.rate
+            np.savez_compressed(self.folder/'surface.npz', **surface,
                                 world_offset_mm=scene.origin, radius_mm=scene.radius,
-                                flow_ml_s=scene.flow, bleed_ml_s=scene.rate)
+                                flow_ml_s=scene.flow)
             print(f'采集目录 {self.folder}')
         if csv_path is not None:
             Path(csv_path).parent.mkdir(parents=True, exist_ok=True)
@@ -65,6 +78,11 @@ class Capture:
     def save(self, scene, renderer=None, rgb=None):
         if self.folder:
             import mujoco as mj
+            episode = {}
+            if scene.episodes:
+                f = scene.film
+                episode = dict(source_mm=np.r_[f.source_xy, f.source_z],
+                               source_geom_id=scene.episodes.geom_id, episode=self.episode)
             renderer.enable_depth_rendering()
             depth = renderer.render()
             renderer.disable_depth_rendering()
@@ -75,7 +93,7 @@ class Capture:
                     & (seg[:, :, 1] == mj.mjtObj.mjOBJ_GEOM))
             np.savez_compressed(self.folder/f'{self.index:06d}.npz', rgb=rgb, depth_m=depth,
                                 blood_mask=mask, tip_world_m=scene.data.mocap_pos[scene.tool_id],
-                                time_s=scene.film.time, **scene.film.snapshot())
+                                time_s=scene.film.time, **episode, **scene.film.snapshot())
         if self.file:
             self.writer.writerow(dict(frame=self.index, episode=self.episode, **scene.metrics))
             self.file.flush()

@@ -21,7 +21,7 @@ def sample_surface(model, data, axis, source):
     center = data.site('table_center').xpos
     bed = np.empty((GRID, GRID))
     hit = np.empty(1, dtype=np.int32)
-    tissue = np.empty_like(bed, dtype=bool)
+    tissue = np.full(bed.shape, -1, dtype=np.int32)
     organ = model.body('tissuelab').id
     start = center + [0., 0., .30]
     down = np.array([0., 0., -1.])
@@ -34,17 +34,18 @@ def sample_surface(model, data, axis, source):
             if distance < 0:
                 raise ValueError('腹腔表面采样失败，请检查组织与内壁。')
             bed[row, col] = (start[2]-distance)*1000
-            tissue[row, col] = model.geom_bodyid[hit[0]] == organ
-    if not tissue.any():
+            if (model.geom_bodyid[hit[0]] == organ and
+                    model.geom_type[hit[0]] == mj.mjtGeom.mjGEOM_MESH):
+                tissue[row, col] = hit[0]
+    if not (tissue >= 0).any():
         raise ValueError('没有可见的组织表面。')
     if source is None:
-        pos = np.unravel_index(np.where(tissue, bed, -np.inf).argmax(), bed.shape)
+        pos = np.unravel_index(np.where(tissue >= 0, bed, -np.inf).argmax(), bed.shape)
     else:
         pos = tuple(np.argmin(abs(axis*1000-v)) for v in reversed(source))
-        if max(abs(v) for v in source) > axis[-1]*1000 or not tissue[pos]:
+        if max(abs(v) for v in source) > axis[-1]*1000 or tissue[pos] < 0:
             raise ValueError('出血点未落在可见组织上。坐标单位为毫米，可省略 --source 自动选择。')
-    print(f'出血点 x={axis[pos[1]]*1000:.1f} mm，y={axis[pos[0]]*1000:.1f} mm')
-    return bed, pos
+    return bed, pos, tissue
 
 
 class DemoScene:
@@ -67,7 +68,9 @@ class DemoScene:
         model.light_castshadow[:] = 0
         model.vis.headlight.diffuse[:] = [.20, .20, .20]
         mj.mj_forward(model, data)
-        bed, pos = sample_surface(model, data, self.axis, source)
+        bed, pos, self.tissue_hits = sample_surface(model, data, self.axis, source)
+        if not getattr(self, 'randomize', False):
+            print(f'出血点 x={self.axis[pos[1]]*1000:.1f} mm，y={self.axis[pos[0]]*1000:.1f} mm')
         self.rim = data.site('table_center').xpos[2]*1000+DECK
         self.elapsed = 0.
         self.bleeding = True
@@ -193,8 +196,10 @@ def demo_parser(description, default_rate):
     parser.add_argument('--tissue', type=Path, required=True, metavar='PATH',
                         help='TissueLab 导出的 scene.xml、目录、历史目录或 ZIP')
     parser.add_argument('--source', nargs=2, type=float, metavar=('X', 'Y'),
-                        help='相对开口中心的毫米坐标，默认选取可见组织最高点')
-    parser.add_argument('--rate', type=positive, default=default_rate, help='出血速率，默认 %(default)s mL/s')
+                        help='相对开口中心的毫米坐标，随机模式默认从可见组织表面采样，其余模式默认取最高点')
+    parser.add_argument('--rate', type=positive, default=default_rate,
+                        help=('出血峰值流量，随机模式默认 0.12～0.22 mL/s'
+                              if default_rate is None else '出血速率，默认 %(default)s mL/s'))
     parser.add_argument('--overview', action='store_true', help='从手术台全景开始')
     parser.add_argument('--preview', type=Path, help='离线保存 PNG 单帧或 WebP 动画后退出')
     parser.add_argument('--seconds', type=positive, default=6, help='离线模拟时长，默认 %(default)s 秒')

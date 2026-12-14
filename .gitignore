@@ -54,3 +54,6 @@ __pycache__/
 !/model-studio/reconstruction/examples/kidney-rounded.jpg
 !/model-studio/reconstruction/examples/kidney-surface.jpg
 !/mujoco-sim/assets/oak.png
+
+# Generated scenario configurations, episode logs and local model identifiers
+/mujoco-sim/scenario_dataset/

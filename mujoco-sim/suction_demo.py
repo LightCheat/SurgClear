@@ -30,10 +30,15 @@ def offline(s, args, capture):
     with context as renderer:
         def frames():
             n = int(np.ceil(args.seconds/CONTROL_DT))
-            for i in range(n+1):
+            for index in range((n+1)*args.episodes):
+                i = index % (n+1)
+                if i == 0 and index:
+                    s.report()
+                    s.reset()
+                    capture.episode += 1
                 if i:
                     s.step(min(i*CONTROL_DT, args.seconds)-s.elapsed)
-                preview = animated or (i == n and args.preview)
+                preview = animated or (i == n and args.preview and capture.episode+1 == args.episodes)
                 rgb = render_frame(s, renderer, camera) if preview or capture.folder else None
                 if preview and not args.no_hud:
                     display = render_hud(renderer, s)
@@ -88,6 +93,8 @@ def interactive(s, args, capture):
     keys = queue.SimpleQueue()
     print('方向键移动吸口，PageUp / PageDown 调整高度，S 开关吸引，A 自动或手动。')
     print('Enter 开关出血，空格暂停，Backspace 重置。橙色表示待机，青色表示吸引。')
+    if s.episodes:
+        print('Backspace 随机重置，R 重播当前种子。')
     camera = -1 if args.overview else 'abdomen'
     context = mj.Renderer(s.model, width=640, height=400) if capture.folder else nullcontext()
     with context as renderer, mj.viewer.launch_passive(
@@ -106,8 +113,8 @@ def interactive(s, args, capture):
                     key = keys.get()
                     if key == glfw.KEY_SPACE:
                         paused = not paused
-                    elif key == glfw.KEY_BACKSPACE:
-                        s.reset()
+                    elif key == glfw.KEY_BACKSPACE or (key == glfw.KEY_R and s.episodes):
+                        s.reset(seed=s.episodes.seed if key == glfw.KEY_R else None)
                         capture.episode += 1
                         initial = True
                     else:
@@ -133,15 +140,20 @@ def interactive(s, args, capture):
 
 
 def run(scene_type, name):
-    parser = demo_parser(f'SurgClear 吸引演示 · {name}', .85)
+    parser = demo_parser(f'SurgClear 吸引演示 · {name}', None)
     parser.set_defaults(seconds=8.)
+    parser.add_argument('--randomize', action='store_true', help='启用随机出血，PBF 和 SPH 默认启用')
+    parser.add_argument('--seed', type=int, help='首轮随机种子，后续每轮加 1')
+    parser.add_argument('--volume', type=positive, help='指定每轮出血总量上限，单位 mL')
+    parser.add_argument('--ramp', type=positive, help='从零到峰值的秒数，随机模式默认 1.6')
+    parser.add_argument('--episodes', type=int, default=1, help='离线连续运行的轮数')
     parser.add_argument('--radius', type=positive, default=14., help='吸引半径，默认 14 mm')
-    parser.add_argument('--flow', type=positive, default=3.5, help='最大吸引流量，默认 3.5 mL/s')
+    parser.add_argument('--flow', type=positive, help='最大吸引流量，随机模式默认 0.6 mL/s')
     parser.add_argument('--gap', type=positive, default=1.5, help='吸口与液面间距，默认 1.5 mm')
     parser.add_argument('--tip', nargs=2, type=float, metavar=('X', 'Y'), help='固定吸口平面坐标，mm')
-    parser.add_argument('--manual', action='store_true', help='手动模式，初始持续出血，吸引关闭')
-    parser.add_argument('--start', type=float, default=2., help='自动模式开始吸引的秒数')
-    parser.add_argument('--stop', type=positive, default=4., help='自动模式停止出血的秒数')
+    parser.add_argument('--manual', action='store_true', help='手动模式，初始出血开启，吸引关闭')
+    parser.add_argument('--start', type=float, help='自动模式开始吸引的秒数，随机模式默认 4')
+    parser.add_argument('--stop', type=positive, help='自动模式提前停止出血的秒数')
     parser.add_argument('--continuous', action='store_true', help='持续出血，忽略 --stop')
     parser.add_argument('--no-hud', action='store_true', help='隐藏预览统计')
     parser.add_argument('--headless', action='store_true', help='无窗口运行指定秒数，默认 8 秒')
@@ -151,7 +163,11 @@ def run(scene_type, name):
     args = parser.parse_args()
     if args.preview and args.preview.suffix.lower() not in {'.webp', '.png'}:
         parser.error('预览文件请使用 .webp 或 .png。')
-    if args.start < 0 or not np.isfinite(args.start):
+    if args.seed is not None and args.seed < 0:
+        parser.error('种子不能为负数。')
+    if args.episodes < 1 or (args.episodes > 1 and not (args.headless or args.preview)):
+        parser.error('--episodes 需要正整数，多轮运行请指定 --headless 或 --preview。')
+    if args.start is not None and (args.start < 0 or not np.isfinite(args.start)):
         parser.error('开始时间应为非负有限数值。')
     for p in (args.source, args.tip):
         if p and not np.isfinite(p).all():
@@ -159,9 +175,12 @@ def run(scene_type, name):
     headless = args.preview or args.headless
     os.environ['MUJOCO_GL'] = 'egl' if headless else 'glfw'
     try:
+        options = {} if args.stop is None else {'stop': args.stop}
         s = scene_type(args.tissue, args.source, args.rate, radius=args.radius, flow=args.flow,
-                       gap=args.gap, start=args.start, stop=None if args.continuous else args.stop,
-                       manual=args.manual, tip=args.tip)
+                       gap=args.gap, start=args.start,
+                       manual=args.manual, tip=args.tip, continuous=args.continuous,
+                       randomize=args.randomize or args.ramp is not None, seed=args.seed,
+                       ramp=args.ramp or 1.6, volume=args.volume, **options)
         capture = Capture(s, args.record, args.csv)
         try:
             (offline if headless else interactive)(s, args, capture)
