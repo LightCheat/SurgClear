@@ -66,7 +66,7 @@ def tissue_bounds(model):
     return low, high
 
 
-def load_table(tissue=None):
+def table_spec(tissue=None):
     import mujoco
     from mannequin import Mannequin, insert_dimensions
 
@@ -107,7 +107,11 @@ def load_table(tissue=None):
         table.site("abdomen_floor").attach_body(body, prefix="")
         table.assets.update(scene.assets)
         print(f"假人腹部开口 {side:.1f} × {side:.1f} mm，组织已放入。")
-    return table.compile()
+    return table
+
+
+def load_table(tissue=None):
+    return table_spec(tissue).compile()
 
 
 def main():

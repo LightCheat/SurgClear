@@ -7,6 +7,8 @@ SurgClear 是一个在本机运行的手术影像建模与三维展示工程。�
 | 根据多张画面构建分层组织、褶皱和血管，导出 MuJoCo 场景 | [TissueLab](TissueLab/README.md) · [打开网页](http://127.0.0.1:8744/) | Blender 工程、渲染图、MuJoCo 场景与模型包 |
 | 对齐多视角影像、补充遮挡区域、手动勾画组织和修正表面 | [Model Studio](model-studio/intake/README.md) · [打开网页](http://127.0.0.1:4173/) | Blender 工程、GLB、纹理、选区掩膜和相对深度图 |
 | 在手术台上查看训练假人、腹部开口和已导出的组织 | [MuJoCo 手术台](mujoco-sim/README.md) · [启动脚本](mujoco-sim/simulate.py) | 交互式三维窗口或 PNG 预览图 |
+| 比较组织表面出血、流动和低处积血 | [液膜演示](mujoco-sim/bleeding.py) · [刚体粒子演示](mujoco-sim/bleeding_particles.py) | 交互窗口、WebP 动画或 PNG 单帧 |
+| 对比两种连续液面的吸引效果并采集数据 | [网格液量场](mujoco-sim/suction_grid.py) · [虚拟粒子](mujoco-sim/suction_particles.py) | 吸引量、奖励、RGB、深度、掩码与液量图 |
 
 两个网页工作台独立运行，各自管理登录和历史记录。**要把组织放进假人腹部，请从 TissueLab 开始。** 当前转换功能读取 TissueLab 生成的 Blender 工程。
 
@@ -55,6 +57,28 @@ job=TissueLab/asset/20261214_020106
 - **腹腔内壁**　加载模型时自动沿组织外轮廓生成四面弧形内壁，从边缘贴图或材质取色，与组织形成视觉衔接。未加载时保留空槽。
 - **观察视角**　按 `]` 切换到腹部相机，按 `Esc` 回到自由相机。鼠标左键拖动旋转，右键拖动平移，`Shift` 加右键拖动可在水平面内平移。右键双击组织可重设视角中心，滚轮缩放。
 - **其他场景**　加上 `--preview preview.png` 可渲染图片后退出。用 `--scene mujoco-sim/table.xml` 可单独查看手术台。`--scene` 与 `--tissue`、`--abdomen` 互斥。
+
+### 4. 对比两种出血演示
+
+沿用上一步的组织目录，分别在终端中运行。
+
+```bash
+job=TissueLab/asset/20261214_020106
+./TissueLab/.venv/bin/python -E mujoco-sim/bleeding.py --tissue "$job"
+./TissueLab/.venv/bin/python -E mujoco-sim/bleeding_particles.py --tissue "$job"
+```
+
+两个脚本默认从腹部相机观察同一出血点。按 `Enter` 开关出血，空格暂停或继续，`Backspace` 重置。方案 1 用带颜色的动态液膜显示流动和积血，方案 2 用 MuJoCo 刚体球模拟重力、碰撞和堆积。出血点、流量、粒子数量和预览导出方式见 [出血演示说明](mujoco-sim/README.md#组织表面出血演示)。
+
+### 5. 尝试吸引并采集数据
+
+```bash
+job=TissueLab/asset/20261214_020106
+./TissueLab/.venv/bin/python -E mujoco-sim/suction_grid.py --tissue "$job"
+./TissueLab/.venv/bin/python -E mujoco-sim/suction_particles.py --tissue "$job"
+```
+
+两个入口都显示连续的血液表面。默认自动追踪积血，按方向键手动移动吸口，按 `S` 开关吸引，按 `Backspace` 重播。用 `--headless --record mujoco-sim/.local/records` 采集 8 秒的带标签数据。实际移除量单独记录在 `suction_step_ml`。参见 [吸引演示和数据采集](mujoco-sim/README.md#吸引演示和数据采集)。
 
 ## 使用自己的影像
 
@@ -133,8 +157,8 @@ Model Studio 的原始素材按生成批次归档到 `model-studio/assets/<日�
 # TissueLab 测试，包含真实 Blender 渲染和 MuJoCo 转换，使用模拟的账号接口
 BLENDER_TEST=1 ./TissueLab/.venv/bin/python -E -m pytest TissueLab/tests -q
 
-# 假人腹部开口、放置位置和尺寸适配
-./TissueLab/.venv/bin/python -E mujoco-sim/test_mannequin.py
+# 假人、出血、吸引、液量守恒和奖励
+./TissueLab/.venv/bin/python -E -m unittest discover -s mujoco-sim
 
 # Model Studio 多视角融合与网页服务测试
 ./model-studio/reconstruction/.runtime/bin/python -E model-studio/reconstruction/verify_fusion.py
