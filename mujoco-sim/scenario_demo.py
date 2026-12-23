@@ -1,4 +1,4 @@
-"""SurgClear surgical scenario generator, dataset replay and visual editor."""
+"""Surgical-RUA surgical scenario generator, dataset replay and visual editor."""
 
 import argparse
 import math
@@ -10,6 +10,7 @@ import numpy as np
 from scenario_generator.generator import LEVELS, ROOT, SPLITS, TYPES, Options
 from scenario_generator.scenario_manager import DEFAULT_DATASET, Dataset, load_config
 from scenario_generator.scene import ScenarioScene
+from simulate import preview_path
 from smoke_simulator.renderer import configure_gl
 
 
@@ -64,7 +65,9 @@ def offline(s, db, args):
 
             try:
                 if view:
-                    export(frames(), args.preview, 20)
+                    path = preview_path(args.preview, 'piper' if args.piper else 'scenarios')
+                    export(frames(), path, 20)
+                    print(f'已保存 {path}')
                 else:
                     for _ in frames():
                         pass

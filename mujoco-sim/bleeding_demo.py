@@ -8,7 +8,7 @@ import zipfile
 
 import numpy as np
 
-from simulate import table_spec
+from simulate import preview_path, table_spec
 
 
 GRID = 181
@@ -217,7 +217,7 @@ def run_demo(parser, scene_class, *options):
         extra = {key: getattr(args, key) for key in options}
         scene = scene_class(args.tissue, args.source, args.rate, **extra)
         if args.preview:
-            preview(scene, args.preview, args.seconds, args.overview)
+            preview(scene, preview_path(args.preview, 'bleeding'), args.seconds, args.overview)
         else:
             interactive(scene, args.overview)
     except (OSError, ValueError, zipfile.BadZipFile) as exc:

@@ -7,7 +7,17 @@ import zipfile
 from pathlib import Path
 
 
-TABLE = Path(__file__).resolve().with_name("table.xml")
+TABLE = Path(__file__).resolve().parent / "assets" / "table.xml"
+
+
+def preview_path(path: Path, group: str) -> Path:
+    """Keep demo exports out of the source directory and respect custom folders."""
+    root = Path(__file__).resolve().parent
+    parent = path.parent.resolve()
+    if parent == root or (path.parent == Path(".") and parent == root.parent):
+        path = root / "demos" / group / path.name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
 
 
 def tissue_spec(path):
@@ -122,7 +132,7 @@ def load_table(tissue=None, *, piper=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="SurgClear 手术台仿真")
+    parser = argparse.ArgumentParser(description="Surgical-RUA 手术台仿真")
     parser.add_argument("--preview", type=Path, metavar="PNG", help="保存预览图后退出")
     parser.add_argument("--abdomen", action="store_true", help="从上方近距离查看假人腹部")
     parser.add_argument("--piper", action="store_true", help="安装双 PiPER 机械臂与固定铝型材立柱")
@@ -158,9 +168,11 @@ def main():
     if args.preview:
         from PIL import Image
 
+        path = preview_path(args.preview, "piper" if args.piper else "table")
         with mujoco.Renderer(model, height=800, width=1280) as renderer:
             renderer.update_scene(data, camera="abdomen" if args.abdomen else -1)
-            Image.fromarray(renderer.render()).save(args.preview)
+            Image.fromarray(renderer.render()).save(path)
+        print(f"已保存 {path}")
         return
 
     import mujoco.viewer

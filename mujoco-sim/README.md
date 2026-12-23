@@ -1,13 +1,26 @@
-# SurgClear 手术台仿真
+# Surgical-RUA 手术台仿真
 
-在 SurgClear 根目录运行以下命令。默认显示手术台、仰卧训练假人和空的腹部方槽。只有传入 `--tissue` 时才会放入组织模型。
+在 Surgical-RUA 根目录运行以下命令。默认显示手术台、仰卧训练假人和空的腹部方槽。只有传入 `--tissue` 时才会放入组织模型。
 
 ```bash
 conda activate surgclear
 python mujoco-sim/simulate.py
 ```
 
-手术台由头枕、抬高 13° 的背板、水平中段和左右腿板组成，配有侧轨、支柱和脚轮。当前姿态固定，不支持动态调节。请将 `mannequin.py`、`table.xml` 和 `assets/rounded_panel.obj` 保持在原来的相对位置。
+[查看本地演示图片和视频](demos/README.md) · 演示文件统一放在 `mujoco-sim/demos/`，按手术台、出血、吸引、烟雾、自动场景和 PiPER 双臂分类。
+
+在工程根目录或 `mujoco-sim/` 运行时，`--preview` 只写文件名即可自动归类。原来直接写到 `mujoco-sim/` 下的路径也会自动归类。启用 `--piper` 时归入 `demos/piper/`。指定其他输出目录时，脚本按给定路径保存，自动创建缺少的目录，并打印保存位置。导出 MP4 请使用装有 `imageio-ffmpeg` 的 `surgclear` 环境。
+
+手术台由头枕、抬高 13° 的背板、水平中段和左右腿板组成，配有侧轨、支柱和脚轮。当前姿态固定，不支持动态调节。
+
+内置模型的 MJCF 描述和网格集中在 [`assets/`](assets/) 下。
+
+| 模型 | 描述文件 | 网格及加载方式 |
+| --- | --- | --- |
+| 手术台 | [table.xml](assets/table.xml) | 直接读取同目录的 [rounded_panel.obj](assets/rounded_panel.obj)，可用 `--scene` 单独打开 |
+| PiPER 机械臂 | [piper.xml](assets/piper.xml) | [双臂装配脚本](piper/__init__.py) 从 [piper-meshes.zip](assets/piper-meshes.zip) 读取网格，用 `--piper` 加载，无需解压 |
+
+[训练假人](mannequin.py) 和 [腹腔内壁](lining.py) 在加载时动态生成。TissueLab 导出的组织模型与纹理仍放在原历史目录，通过 `--tissue` 指定。
 
 将示例时间戳替换为实际的 TissueLab 历史目录名。
 
@@ -33,8 +46,8 @@ python mujoco-sim/simulate.py --tissue TissueLab/asset/20261214_020106 --abdomen
 
 本训练假人的开口上限为 208 毫米，深度上限为 164 毫米。可容纳的模型按原尺寸显示。超过容量时，程序会在本次显示中等比例缩小模型并在终端输出比例，原文件保持不变。假人与组织用于静态展示，未启用接触或变形。
 
-- 只看空手术台可用 `python mujoco-sim/simulate.py --scene mujoco-sim/table.xml`。
-- 加上 `--preview preview.png` 可以渲染一张图后退出。
+- 只看空手术台可用 `python mujoco-sim/simulate.py --scene mujoco-sim/assets/table.xml`。
+- 加上 `--preview mujoco-sim/demos/table/preview.png` 可以渲染一张图后退出。
 - `--scene 路径` 用于单独查看一个 MJCF 场景，不能和 `--tissue` 同时使用。
 - 如果没有激活 Conda 环境，也可以将命令中的 `python` 换成 `./TissueLab/.venv/bin/python -E`。
 
@@ -69,9 +82,9 @@ python mujoco-sim/bleeding_particles.py --tissue "$job"
 
 ```bash
 python mujoco-sim/bleeding.py --tissue "$job" --source 0 0 --rate 0.5 \
-  --seconds 6 --preview mujoco-sim/film.webp
+  --seconds 6 --preview mujoco-sim/demos/bleeding/film.webp
 python mujoco-sim/bleeding_particles.py --tissue "$job" --source 0 0 --rate 0.5 \
-  --seconds 6 --preview mujoco-sim/particles.webp
+  --seconds 6 --preview mujoco-sim/demos/bleeding/particles.webp
 ```
 
 ### 模型原理和边界
@@ -121,7 +134,7 @@ python mujoco-sim/suction_particles.py --tissue "$job"
 | `--radius 14` | 有效吸引半径，单位 mm。此处控制吸口范围 |
 | `--flow 3.5` | 最大吸引流量，单位 mL/s |
 | `--start 2 --stop 4` | 自动演示开启吸引、停止出血的时间，单位 s。用 `--continuous` 持续出血 |
-| `--headless --seconds 8` | 无窗口运行。也可用 `--preview 文件.webp` 生成动画或指定 PNG 生成最终帧 |
+| `--headless --seconds 8` | 无窗口运行。也可用 `--preview mujoco-sim/demos/suction/grid.webp` 生成动画或指定 PNG 生成最终帧 |
 | `--no-hud` | 隐藏窗口和预览统计。采集的图像始终不带统计文字 |
 | `--csv 文件.csv` | 仅写逐步统计，文件必须是新文件。可同时使用 `--preview` |
 | `--record 目录` | 在指定目录中新建带时间戳的子目录，保存逐步统计、图像和标签。与 `--csv` 二选一 |
@@ -286,7 +299,7 @@ python mujoco-sim/smoke_demo.py --global --tissue TissueLab/asset/20261214_02010
 - **电刀** 初始悬在目标上方 10 mm。切割和凝血时，水平偏移按 `x = 6 sin(1.18 t)`、`y = 3 sin(1.67 t)` 变化（mm，t 为秒）。向下投射射线获取组织高度，若无命中或相邻高度跳变达到 1 mm，保留上一个有效点。蒸汽模式固定水平位置并跟随液面。加热结束后抬起 18 mm。
 - **吸引器** 默认从旁侧等待位出发。目标水平位置为接触点加上 0.55 秒的气流漂移量和固定偏移 `(4, -1) mm`。默认目标高度比接触点高 37 mm，沿目标方向每秒最多推进 115 mm，另外按地形修正安全间距。用 `--tip X Y` 可以锁定水平目标。
 
-加上 `--no-hud` 可仅显示全景。加上 `--preview mujoco-sim/global.mp4` 可导出视频。`--record` 保存主相机的原始 RGB 和深度，不含标注、近景或轨迹图。切换相机不会改变仿真时间步或器械控制。
+加上 `--no-hud` 可仅显示全景。加上 `--preview mujoco-sim/demos/smoke/global.mp4` 可导出视频。`--record` 保存主相机的原始 RGB 和深度，不含标注、近景或轨迹图。切换相机不会改变仿真时间步或器械控制。
 
 | 操作 | 效果 |
 | --- | --- |
@@ -309,7 +322,7 @@ python mujoco-sim/smoke_demo.py --global --tissue TissueLab/asset/20261214_02010
 ```bash
 # 视频包含统计栏。用 --no-hud 隐藏，或用 .webp 导出动画、.png 导出末帧
 python mujoco-sim/smoke_demo.py --tissue "$job" --kind steam --seed 40 \
-  --preview mujoco-sim/steam.mp4 --seconds 10
+  --preview mujoco-sim/demos/smoke/steam.mp4 --seconds 10
 
 # 每轮包含初始帧，此后每秒 20 帧。省略 --headless 可以采集手动操作
 python mujoco-sim/smoke_demo.py --tissue "$job" --kind cut --seed 40 \
@@ -395,7 +408,7 @@ cfg=$(find mujoco-sim/scenario_dataset/training -path '*/scenario_1000_*/config.
 # 从已装 imageio-ffmpeg 的 surgclear 环境导出对照视频，也支持 WebP 动画和 PNG 末帧
 conda activate surgclear
 python mujoco-sim/scenario_demo.py --tissue "$job" --seed 40 --difficulty hard --seconds 10 \
-  --auto --preview mujoco-sim/auto-example.mp4
+  --auto --preview mujoco-sim/demos/scenarios/auto-example.mp4
 ```
 
 按配置内容生成场景 ID。默认目录为 `mujoco-sim/scenario_dataset/<分区>/<场景ID>/`，可用 `--dataset` 更改。配置、运行结果和视频默认仅在本机保存，Git 忽略这些输出。
@@ -433,7 +446,7 @@ scene.reset(config=config)  # 精确重建已保存的事件
 
 ## 松灵 PiPER 双臂
 
-在工程根目录运行。模型和网格已随 [piper](piper/) 模块放在本地，不需要 ROS、网络或真实机械臂。
+在工程根目录运行。模型和网格均已包含在 [assets](assets/) 目录，来源与许可见 [PiPER 模型说明](piper/README.md)。运行时不需要 ROS、网络或真实机械臂。
 
 ```bash
 py=./TissueLab/.venv/bin/python

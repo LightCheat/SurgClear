@@ -4,6 +4,7 @@ import { createChatGPT, CHATGPT_USAGE_URL } from '@siwc/local';
 
 // Only encrypted SDK state is stored in the project. Never fall back to a file key.
 export function keyringEncryption(entry) {
+  // Keep the original keyring service so existing accounts remain readable.
   const vault = () =>
     (entry ??= new AsyncEntry('SurgClear', 'intake-v1', { linux: { store: 'secret-service' } }));
   async function key(create) {
@@ -61,7 +62,7 @@ export function createAccount(storageDir, credentialEncryption = keyringEncrypti
     operation;
   const client = createChatGPT({
     appId: 'surgclear.intake',
-    appName: 'SurgClear',
+    appName: 'Surgical-RUA',
     storageDir,
     credentialEncryption,
     sendHostId: true,

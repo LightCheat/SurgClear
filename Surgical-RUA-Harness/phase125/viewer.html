@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang=zh-CN><head><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<title>运动拒绝与自主结束 | Surgical RUA 12.5</title><style>
+:root{--ink:#162d3c;--sub:#51697a;--green:#00796b;--red:#b04937;--line:#dbe4e7;--mint:#e1f5ed;--gold:#9a5a1d}
+*{box-sizing:border-box}html{scroll-padding:22px}body{margin:0;background:#f4f7f9;color:var(--ink);font:15px/1.62 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+header{background:#103342;color:white;padding:22px 0 36px}main,.inner{width:min(94%,1370px);margin:auto}a{color:#00695d;text-underline-offset:4px}nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.spread,nav{justify-content:space-between}nav{letter-spacing:.05em;font-size:13px;color:#85ebd9}nav a{color:#e6f5f2;margin-left:16px}h1{font-size:clamp(25px,3.1vw,38px);line-height:1.3;margin:26px 0 8px;letter-spacing:-.025em}h2{font-size:21px;margin:0 0 6px}h3{font-size:16px;margin:10px 0}p{margin:6px 0}header p{color:#cae2e8}section,.box{background:white;border:1px solid var(--line);border-radius:13px;padding:22px 24px;margin:18px 0}
+.box{margin:0;padding:14px 18px}.box b{font-size:27px;display:block;margin:2px 0}.box:first-child{border-top:4px solid var(--green);padding-top:11px}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:-17px}
+small,.muted,footer{color:var(--sub);font-size:13px}strong{color:#00665d}button,select{font:inherit;font-size:14px;background:white;border:1px solid #b6c7cc;color:var(--ink);border-radius:7px;cursor:pointer;padding:7px 12px;max-width:100%}button:hover,button:focus-visible,select:focus-visible{outline:2px solid #218a82}button:disabled{opacity:.42;cursor:default}button.on{border-color:var(--green);background:var(--green);color:white}.bar{display:flex;gap:5px}.tab{overflow:auto;margin:12px 0}table{border-collapse:collapse;white-space:nowrap;width:100%;text-align:right;font-size:14px}th,td{padding:10px 11px;border-bottom:1px solid #e3eaed}th{font-size:13px;background:#f1f5f7;color:#445d6c;font-weight:600}td:first-child,th:first-child{text-align:left}tr.pick td{background:#e9f8f4;font-weight:600}tbody tr:hover td{background:#f1f6f6}
+.up{color:var(--green)}.down{color:var(--red)}.tip{border-left:4px solid #d6a557;padding:10px 15px;background:#fbf6ed;color:#744c1c;font-size:14px;margin-top:15px}.tag{font-size:13px;border-radius:6px;padding:4px 9px;background:#edf3f6}.good{background:#ddf4eb;color:#006957}.bad{background:#f9e6e1;color:#9d392d}.warn{background:#fff0d8;color:var(--gold)}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}.pair{display:grid;grid-template-columns:2.3fr 1fr;gap:22px}.duo>div,.pair>div{min-width:0}
+#grid{max-height:395px}#grid th{position:sticky;top:0;z-index:1}#grid button{padding:4px 8px;width:100%;border-color:transparent;min-width:105px}#grid td{padding:4px 8px}.tick{display:inline-block;height:9px;border-radius:10px;background:#dce9eb;vertical-align:middle;margin-right:9px;width:76px;overflow:hidden}.tick i{display:block;height:100%;background:#188578}
+#evidence{border-top:4px solid #15857b}.lane{border:1px solid var(--line);border-radius:11px;padding:15px;min-width:0}.scene{background:#102e3a;display:grid;place-items:center;color:#c8d9df;aspect-ratio:4/3;margin:12px auto;overflow:hidden;border-radius:7px;max-height:370px}.scene a,.scene img{display:block;width:100%;height:100%;object-fit:contain}.strip{display:flex;gap:10px;flex-wrap:wrap;align-items:center;min-height:58px}.strip img{display:block;height:57px;border-radius:4px}
+input[type=range]{flex:1;min-width:120px;accent-color:#078373}pre{font:12.5px/1.54 ui-monospace,monospace;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;background:#f3f6f8;border-radius:7px;padding:11px;margin:7px 0}.raw{min-height:90px;background:#132f40;color:#e1faff}.result{min-height:122px}.track{display:flex;align-items:end;gap:1px;min-height:31px;margin:8px 1px}.track button{flex:1;min-width:1px;height:14px;border:0;padding:0;border-radius:2px;background:#c6d8e0}.track .g{height:24px;background:#219280}.track .r{height:24px;background:#c65743}.track .m{height:19px;background:#5f97b7}.track .now{outline:2px solid #102e3f;height:29px}.fmsg{background:#fff5df}summary{font-weight:600;cursor:pointer;padding:10px 1px}details{border-top:1px solid var(--line);margin-top:10px}#videos video{background:#123041;border-radius:7px;width:100%;display:block;margin:8px 0}footer{padding:14px 0 34px;overflow-wrap:anywhere}.ruler{margin:15px 0 7px}.links a{margin-right:10px;font-size:13px}code{font-size:13px}
+@media(max-width:950px){.duo,.pair{grid-template-columns:minmax(0,1fr)}.metrics{grid-template-columns:1fr 1fr}.box b{font-size:22px}section{padding:15px}nav a{margin-left:0;margin-right:10px}.box{padding:12px}.lane{padding:10px}.track{gap:0}}
+</style></head><body>
+<header><div class=inner><nav><b>SURGICAL RUA　 /　 12.5</b><div><a href="#main">主实验</a><a href="#fork">同状态分支</a><a href="#paired">逐场景</a><a href="#evidence">轨迹对照</a><a href="#videos">双视角回放</a></div></nav>
+<h1>运动遭拒后，模型能否自主恢复？</h1><p>本地 MuJoCo　·　20 个开发场景　·　2 个冻结适配器　·　160 条主轨迹　·　13 对同状态分支</p></div></header>
+<main><div class="metrics" id="metrics"></div>
+<section id=main><div class="row spread"><h2>反馈与任务说明的影响</h2><div class=bar><button id=e2>Epoch 2</button><button id=e3>Epoch 3</button></div></div>
+<p>选择不同适配器，下方主表、效率和场景对照同步切换。每组均从同一批 20 个初态出发。</p>
+<div class=tab id=overview></div><p class=muted>严格自主完成要求物理达标、主动关泵和撤离、有效新帧复查，并明确宣告完成。原评价器不要求声明。增减按同种子配对，重复次数按无进展且位姿在容差内统计。每个场景占 5 个百分点。</p>
+<p class=tip id=conclusion></p>
+<div class=duo><div><h3>拒绝后恢复</h3><div class=tab id=recovery></div><p class=muted>后续运动、吸入及成功以受保护场景为分母。不同组触发的场景集合可能不同。</p></div>
+<div><h3>已吸走 90% 后的行为</h3><div class=tab id=post></div><p class=muted>后续下降、拒绝与新增吸入均为调用次数。液量阈值和实际吸入量只用于评价。</p></div></div>
+<details open><summary>共同成功、丢失与新增</summary><div class=tab id=transitions></div><p class=muted>均相对同一 Epoch 的 A，严格完成差给出 20,000 次按场景配对重采样的 95% 区间。双侧精确检验仅使用结局不一致的场景，未校正多重比较。</p></details>
+<details><summary>双因素效应及不确定性</summary><div class=tab id=factors></div><p class=muted>F 主效应为 (F−A + FT−T)/2，T 主效应为 (T−A + FT−F)/2，交互为 FT−T−F+A。差值按相同种子计算，清除率差和严格完成差均为百分点。</p></details>
+<details><summary>决策成本与效率</summary><div class="row"><select id=subset><option value=all>全部 20 场</option><option value=common>四组共同严格成功</option></select><span class=muted>每场均值，包含提前结束的场景时需结合成功率解读。</span></div><div class=tab id=efficiency></div><div class=tab id=token></div></details>
+</section>
+<section id=fork><h2>13 对同状态分支 · Epoch 2</h2><p>首次间隙拒绝后，从同一状态继续生成。A 保留原上下文，B 只整理拒绝反馈。分支与主批分开计量。</p><div id=forktable class=tab></div>
+<p class=muted>再次提交同一几何请求、恢复运动和吸入按场景统计。13 个原分支均复现历史输出。分支起点已有 6 场达到液量门槛，无需为了恢复评分继续吸引。</p>
+<div class=row id=forkbuttons></div>
+<details><summary>基线拒绝证据、训练覆盖与撤离可行性</summary><p>Epoch 2 的 32 次无进展重复前，被拒指令、拒绝原因、实测 TCP 和当前状态查询都在实际输入中。10 个独立副本均可通过原保护执行撤离。能撤离不代表每个吸引位置都可达。</p><div class=tab id=labels></div><p>恢复标签集中，来自间隙不足的训练分支均从绝对运动拒绝开始。分支轨迹中的正吸入和返回动作并不都产生监督标签。</p>
+<div class=tab id=dry></div><p class=muted>实测作用半径 14 mm。这四次在吸引全过程中均无剩余液格进入半径。夹角按管口局部 −Z 及最近公开样点方向计算。</p></details></section>
+<section id=paired><div class="row spread"><h2>逐场景对照</h2><select id=filter><option value=all>全部结局</option><option value=diff>各组严格结局不同</option><option value=guard>A 触发保护</option><option value=miss>A 未严格完成</option></select></div>
+<div class=row><span class="tag good">✓ 严格完成</span><span class="tag warn">△ 仅原口径达标</span><span class="tag bad">× 未达标</span><span class=muted>格内为清除率和重复次数。点击任一干预组与 A 对照。</span></div><div class=tab id=grid></div></section>
+<section id=evidence><div class="row spread"><h2>从关键分歧开始复核</h2><span id=where class="tag neutral"></span></div>
+<div class=row id=examples></div><div class="row ruler"><select id=epoch><option value=epoch_2>Epoch 2</option><option value=epoch_3>Epoch 3</option></select><select id=case></select><select id=arm><option value=F>A 对 F</option><option value=T>A 对 T</option><option value=FT>A 对 FT</option><option value=B>同状态 A 对 B</option></select><button id=first>关键分歧</button><button id=exact>首次参数差异</button><button id=protected>首次拒绝</button></div>
+<p id=diff class=muted></p>
+<div class="row ruler"><button id=prev>上一轮</button><input id=position aria-label="决策轮次" type=range min=1><button id=next>下一轮</button><b id=step></b></div>
+<p class=muted>按模型轮次对齐，同轮不一定是相同物理时刻。下方时间条可点击。红色为拒绝或错误，蓝色为移动，绿色为实际吸入。图片过期时会明确标注。</p>
+<div class=duo><div id=left class=lane></div><div id=right class=lane></div></div>
+</section>
+<section id=videos><h2>双视角回放 · Epoch 2 / 12444201</h2><div class=duo><div><h3>A · 原基线</h3><video controls preload=metadata src="video/epoch_2_A_12444201.mp4"></video></div><div><h3>FT · 两项同时启用</h3><video controls preload=metadata src="video/epoch_2_FT_12444201.mp4"></video></div></div>
+<p class=muted>每段均由此场景实际执行的调用重新仿真，左侧为机械臂全局，右侧为腹腔视角。模型只收到工具返回的观测。</p></section>
+<section><h2>实验边界与原始文件</h2><p>75 秒仿真，256 轮决策，240 次请求。保持既有保护与停机规则。无进展重复使用世界系终点 0.5 mm、姿态 0.5° 的容差。只读查询不清除拒绝记录。真值由独立评价器读取，外部兜底前锁定分数。</p>
+<p>这些场景已经用于开发。结果不能解释为独立测试或真机性能。A 复用 40 条原始轨迹，其余 120 条主实验与 26 条分支均重新执行。</p>
+<p class=row><a href="freeze.json">配置与指纹</a><a href="summary.json">统计 JSON</a><a href="scenes.csv">逐场景 CSV</a><a href="groups.csv">组别与分母</a><a href="branch.csv">同状态分支</a><a href="rejections.csv">运动拒绝</a><a href="effects.csv">因素效应</a><a href="efficiency.csv">执行效率</a><a href="context_cost.csv">上下文开销</a><a href="audit/first_rejections.csv">首次拒绝</a><a href="audit/labels.csv">监督标签</a></p></section>
+<footer id=footer></footer>
+</main>
+<script id=data type="application/json">__DATA__</script>
+<script src="viewer.js"></script>
+</body></html>

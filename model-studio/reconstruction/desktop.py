@@ -36,7 +36,7 @@ def generate():
     for obj in list(bpy.context.scene.objects):
         bpy.data.objects.remove(obj, do_unlink=True)
     scene = bpy.context.scene
-    scene.name = "SurgClear"
+    scene.name = "Surgical-RUA"
     yield "starting"
     sys.path.insert(0, str(base))
     # Keep Blender's own bpy and NumPy first. Scientific extensions use the
@@ -59,14 +59,14 @@ def generate():
 
 
 labels = {
-    "starting": "SurgClear  |  Preparing the modeling workspace",
-    "filter": "SurgClear  |  Masking instruments and screen overlays",
-    "fusion": "SurgClear  |  Aligning views and recovering occlusions",
-    "depth": "SurgClear  |  Reading reference and estimating depth",
-    "mesh": "SurgClear  |  Building surface geometry",
-    "material": "SurgClear  |  Applying UVs, textures and shape edits",
-    "render": "SurgClear  |  Rendering and checking three views",
-    "export": "SurgClear  |  Saving Blender project and GLB",
+    "starting": "Surgical-RUA  |  Preparing the modeling workspace",
+    "filter": "Surgical-RUA  |  Masking instruments and screen overlays",
+    "fusion": "Surgical-RUA  |  Aligning views and recovering occlusions",
+    "depth": "Surgical-RUA  |  Reading reference and estimating depth",
+    "mesh": "Surgical-RUA  |  Building surface geometry",
+    "material": "Surgical-RUA  |  Applying UVs, textures and shape edits",
+    "render": "Surgical-RUA  |  Rendering and checking three views",
+    "export": "Surgical-RUA  |  Saving Blender project and GLB",
 }
 steps = generate()
 
@@ -95,7 +95,7 @@ def advance():
         ):
             message = "Blender 桌面建模失败，请检查版本、依赖和影像内容"
         bpy.context.workspace.status_text_set(
-            "SurgClear  |  Build failed. See the web app."
+            "Surgical-RUA  |  Build failed. See the web app."
         )
         if job.exists():
             publish("error", message)

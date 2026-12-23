@@ -1,0 +1,7 @@
+{
+  "max_intakes":6, "extra_intakes":3, "max_path_m":1.85, "path_per_intake_m":0.395,
+  "min_move_m":0.0005, "min_removed_per_intake_ml":0.001, "max_hold_s":1.151, "max_stalls":1,
+  "revisit_m":0.001, "oscillation_m":0.003,
+  "clearance":0.95, "balance_abs_ml":1e-8, "split_seed":42012, "near_scene_rms_m":0.002,
+  "formal_min_normal_z_mixture":[0.25,0.65,0.65,0.65,0.65]
+}

@@ -1,0 +1,6 @@
+{"event":"dev_done","utc_s":4,"group":"g","split":"new","n":1,"index":900}
+bad row
+{"event":"dev_start","utc_s":1,"group":"g","split":"new","n":1,"index":900}
+{"event":"dev_done","utc_s":4,"group":"g","split":"new","n":1,"index":900}
+{"event":"dev_start","utc_s":5,"group":"h","split":"new","n":1,"index":900}
+{"event":"dev_done","utc_s":6,"group":"h"

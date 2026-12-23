@@ -4,7 +4,7 @@
 
 ## 使用
 
-从 SurgClear 根目录启动 `./model-studio/intake/start.sh`。本机已装好所需环境。移到其他 Linux 电脑后，需先运行 `./model-studio/reconstruction/setup.sh`。该脚本需要 python3、venv、pip、curl 和网络，会在本目录配置独立 Python 3.11、Blender 4.5.10 的 bpy 包以及 ONNX 推理依赖，下载和校验模型权重。下载后影像处理可离线运行，网页的 ChatGPT 登录另需联网。
+从 Surgical-RUA 根目录启动 `./model-studio/intake/start.sh`。本机已装好所需环境。移到其他 Linux 电脑后，需先运行 `./model-studio/reconstruction/setup.sh`。该脚本需要 python3、venv、pip、curl 和网络，会在本目录配置独立 Python 3.11、Blender 4.5.10 的 bpy 包以及 ONNX 推理依赖，下载和校验模型权重。下载后影像处理可离线运行，网页的 ChatGPT 登录另需联网。
 
 1. 首屏肾脏是程序绘制的三维示意。点击“示例影像”可导入它的单幅视图，选择“本地规则”并点击“生成组织模型”即可离线试用。也可用 Blender 打开[圆润造型示例](examples/kidney-rounded.blend)，对比[旧版三视图](examples/kidney-surface.jpg)和[新版三视图](examples/kidney-rounded.jpg)。
 2. 使用前请自行去除姓名、病历号、画面叠字等患者信息。原件、备注和输出按普通文件保存到本机。导出文件可能包含影像内容。仅在个人可信设备运行，请勿对公网开放。
@@ -36,7 +36,7 @@
 
 ## Blender 桌面执行
 
-默认勾选 **自动启动 Blender 窗口并建模**。请在同一 Ubuntu 图形会话中运行工作台。启动器优先使用环境变量 `SURGCLEAR_BLENDER` 指定的可执行文件，其次查找 `~/.local/bin/blender` 和 PATH 中的 `blender`。本机使用 Blender 4.5 LTS，其内置 Python 3.11 需要本模块的 `.runtime` 科学计算依赖。
+默认勾选 **自动启动 Blender 窗口并建模**。请在同一 Ubuntu 图形会话中运行工作台。启动器依次检查 `SURGICAL_RUA_BLENDER`、旧变量 `SURGCLEAR_BLENDER`、`~/.local/bin/blender` 和 PATH 中的 `blender`。本机使用 Blender 4.5 LTS，其内置 Python 3.11 需要本模块的 `.runtime` 科学计算依赖。
 
 视觉分析需先确认发送。取得方案后，`desktop.py` 在独立窗口中分阶段执行 `build.py` 的网格创建、贴图、渲染和导出。浏览器显示进度，完成后窗口保持打开。请等保存结束再编辑、切换场景或关闭窗口。工作台不会连接已有的 Blender 窗口。取消勾选会使用独立 Python 环境的 bpy 在后台执行相同建模流程。选择“本地规则”可跳过 ChatGPT 分析。
 

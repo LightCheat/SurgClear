@@ -1,0 +1,5 @@
+-r requirements.txt
+nvidia-ml-py==13.615.71
+tensorboard==2.20.0
+matplotlib==3.11.1
+PyYAML==6.0.3

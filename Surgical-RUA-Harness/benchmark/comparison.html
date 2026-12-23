@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Surgical-RUA · 零样本配对实验</title>
+<style>
+:root{font:15px/1.55 system-ui,"Noto Sans CJK SC",sans-serif;color:#182f43;background:#f3f6f8;--ink:#122a40;--line:#dde6ed;--muted:#597083;--green:#007568;--blue:#3469b1;--orange:#b34d27}
+*{box-sizing:border-box}body,h1,h2,p{margin:0}main,nav{max-width:1410px;margin:auto;padding:0 3%}header{background:var(--ink);color:#fff}nav,.row,.links,.key{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{min-height:65px;padding-top:12px;padding-bottom:12px}nav b{font-size:19px}nav span{font-weight:400;color:#bfd2e0;font-size:14px;margin-left:16px}.links{gap:18px}
+a{color:var(--green);text-decoration:none;font-size:14px}nav a{color:#bdede5}main{font-variant-numeric:tabular-nums}h1{font-size:25px;letter-spacing:.4px}h2{font-size:17px}.title{margin:22px 0 14px}small,.note{font-size:13px;color:var(--muted)}
+section,article{border:1px solid var(--line);background:white;border-radius:12px;padding:19px 22px;min-width:0}.cols,.inspection{display:grid;gap:16px}.cols{grid-template-columns:1.28fr 1fr}.inspection{grid-template-columns:1fr 1.38fr 1.16fr}
+.cards{display:grid;gap:12px;grid-template-columns:repeat(4,1fr);margin-bottom:15px}.cards article{padding:14px 20px}.big{font-size:26px;line-height:1.6;font-weight:700}.cards article:first-child{border-top:3px solid var(--green)}.cards article:nth-child(2){border-top:3px solid var(--blue)}.cards article:nth-child(3){border-top:3px solid var(--orange)}
+.bar{display:grid;align-items:center;grid-template-columns:108px 1fr 74px;gap:12px;margin:15px 0;font-size:14px}.bar strong{text-align:right}.track{background:#eaf0f3;height:16px;border-radius:4px;overflow:hidden}.track div{height:100%}.blue{background:#4276ba}.green{background:#098879}.orange{background:#d6693e}.line{border-top:1px solid var(--line);padding-top:12px;margin-top:18px}
+.funnel{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:13px}.funnel div{background:#f4f7fa;border-radius:7px;padding:9px 13px;display:flex;justify-content:space-between;align-items:center;font-size:13px}.funnel b{font-size:20px}
+button,select{background:white;color:var(--ink);padding:6px 10px;border:1px solid #c6d4df;border-radius:7px;font:inherit;font-size:13px;cursor:pointer}button:hover,select:hover{border-color:var(--green)}button:disabled{opacity:.4;cursor:default}input{accent-color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:14px 0}.grid button{padding:0;aspect-ratio:1;border:0;border-radius:4px;font-size:12px;font-weight:600}.grid button:hover{filter:brightness(.9)}.current{outline:2px solid var(--ink);outline-offset:1px}.pass{color:white;background:var(--green)}.miss{color:#ae461e;background:#ffe1cf}.unable{background:#e7edf4;color:#425a6c}.stop{color:white;background:#a64631}.key{justify-content:flex-start;font-size:12px;gap:9px}.key i{display:inline-block;width:10px;height:10px;vertical-align:0;margin-right:4px;border-radius:2px}
+figure{margin:12px 0;aspect-ratio:4/3;position:relative;background:#15394b;border-radius:8px;overflow:hidden}figure img{width:100%;display:block}figcaption{position:absolute;bottom:12px;left:12px;color:white;background:#102535df;padding:4px 10px;border-radius:5px;font-size:12px}
+#calls{max-height:295px;overflow:auto;margin-top:10px}#calls button{font:13px ui-monospace,monospace;background:white;display:flex;width:100%;justify-content:space-between;padding:9px 10px;margin:2px 0;border:0;text-align:left;gap:5px}
+#calls button:hover,#calls button.pick{background:#e5f5f2;color:var(--green)}.err{color:var(--orange)}.muted{color:var(--muted)}
+pre{margin:0 0 0 0;overflow:auto;font:13px/1.55 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;max-height:370px}
+details{margin-top:16px;background:white;border:1px solid var(--line);padding:15px 20px;border-radius:12px}summary{cursor:pointer;color:var(--green);font-weight:600}table{border-collapse:collapse;width:100%;margin-top:12px}td,th{text-align:right;padding:8px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}tr:last-child td{border:0}footer{padding:18px 0 36px}#phase{font-size:13px;font-weight:550}
+@media(max-width:1100px){.inspection{grid-template-columns:1fr 1fr}.inspection section:last-child{grid-column:span 2}#calls{max-height:208px}.cards article{padding:12px}.cols{grid-template-columns:1fr 1fr}}
+@media(max-width:740px){h1{font-size:22px}.cards{grid-template-columns:1fr 1fr}.cols,.inspection{grid-template-columns:1fr}.inspection section:last-child{grid-column:auto}.bar{grid-template-columns:90px 1fr 66px}section,article{padding:15px}table{font-size:12px}th,td{padding:5px}nav span{font-size:13px;margin-left:9px}}
+</style>
+<header><nav><b>Surgical-RUA<span>Phase 11　/　Zero-shot RUA</span></b><div class="links"><a href="report.md">实验报告</a><a href="paired.csv">配对 CSV</a><a href="summary.json">汇总 JSON</a></div></nav></header>
+<main>
+<div class="row title"><h1>自主吸引 · 配对实验</h1><div class="note" id="about"></div></div>
+<div class="cards" id="cards"></div>
+<div class="cols">
+<section><div class="row"><h2>三组指标对比</h2><select id="metric" aria-label="选择对比指标"></select></div><div id="bars"></div><p class="note line" id="paired"></p></section>
+<section><div class="row"><h2>模型执行情况</h2><small id="mode"></small></div><div class="funnel" id="funnel"></div><p id="warnings" class="line note"></p></section>
+</div>
+<details><summary>比较完整指标和计时数据</summary><table><thead id="titles"></thead><tbody id="values"></tbody></table></details>
+<div class="row title"><h2>逐回合复查</h2><div class="note">按回合编号筛选，选择模型推理轮次可查看实际输入和反馈</div></div>
+<div class="inspection">
+<section><div class="row"><b id="episodes"></b><select id="filter" aria-label="筛选模型结果"><option value="all">全部回合</option><option value="pass">实际达标</option><option value="miss">误报完成</option><option value="invalid">无效请求</option><option value="recover">恢复运动</option><option value="only">仅模型成功</option><option value="zero">吸走量为零</option></select></div>
+<div class="grid" id="grid"></div><div class="key" id="legend"></div><p id="group" class="note line"></p></section>
+<section><div class="row"><h2 id="seed"></h2><b id="phase"></b></div><figure><img id="rgb" alt="当前推理轮模型收到的画面"><figcaption id="caption"></figcaption></figure><div id="foot" class="note"></div></section>
+<section><div class="row"><h2>模型调用轨迹</h2><small id="rounds"></small></div><div id="calls"></div><div class="row line"><a id="raw">完整交互日志 ↗</a><a id="metrics">独立评价 ↗</a></div></section>
+</div>
+<details open><summary id="stepTitle">本轮调用详情</summary><pre id="step" class="line"></pre></details>
+<footer class="note">只显示该轮真实提供给模型的图像。任务评价来自独立仿真通道，安全保护触发与实际接触分开统计。所有组使用相同场景，属于开发集实验。</footer>
+</main>
+<script id="payload" type="application/json">__DATA__</script>
+<script>
+const $=id=>document.getElementById(id),D=JSON.parse($('payload').textContent),groups=Object.values(D.summary),M=groups[2],data=D.cohorts[D.meta.backend],v=D.cohorts.expert_visual
+const pct=x=>x==null?'—':(x*100).toFixed(1)+'%', cls=['green','blue','orange'],names=['视觉专家','Oracle 专家',D.meta.backend==='api'?'API 模型':'本地模型']
+function make(p,t,txt,klass=''){const el=document.createElement(t);el.textContent=txt;el.className=klass;p.appendChild(el);return el}
+$('about').textContent=D.meta.model+'　·　'+M.episodes+' 个静态场景　·　每回合最多 '+D.meta.max_rounds+' 轮'
+$('mode').textContent=D.meta.model
+for(let i=0;i<4;i++){
+ const card=make($('cards'),'article','')
+ make(card,'small',i===3?'模型误报完成':names[i]+' · 成功率')
+ make(card,'div',i===3?M.false_completion+' / '+M.claimed_complete:pct(groups[i].success),'big')
+ make(card,'small',i===3?'未达标 / 宣称完成':groups[i].successes+' 个场景达标')
+}
+const chartOptions=['success','clearance_ratio','visible_reduction','protection','recovery_rate','after_protection_success','invalid_rate','safety_stop','tcp_path_m','suction_count','tool_calls','model_rounds','sim_seconds','wall_seconds']
+chartOptions.forEach((key,i)=>{if(key!=='model_rounds')make($('metric'),'option',D.table[i][0]).value=i})
+function chart(){
+ const i=+$('metric').value,k=chartOptions[i],top=i<8?1:Math.max(...groups.map(g=>g[k]),.001)
+ $('bars').replaceChildren()
+ groups.forEach((g,n)=>{const bar=make($('bars'),'div','','bar');make(bar,'span',names[n]);const fill=make(make(bar,'div','','track'),'div','',cls[n]);fill.style.width=Math.min(100,Math.max(g[k]/top*100,0))+'%';make(bar,'strong',D.table[i][n+1])})
+}
+$('metric').onchange=chart;chart()
+const delta=D.delta
+$('paired').textContent='视觉专家和模型均成功 '+delta.both+' 次，仅视觉专家成功 '+delta.only_visual+' 次，仅模型成功 '+delta.only_model+' 次，均未成功 '+delta.neither+' 次。'
+for(const [key,label] of Object.entries({saw_rgb:'获取 RGB',localized:'定位血液',moved:'成功移动',pump_advanced:'开泵并推进仿真'})){const b=make($('funnel'),'div',label);make(b,'b',M.counts[key])}
+$('warnings').textContent=M.counts.zero_removal+' 个场景吸走量为零，'+M.counts.absolute_as_relative+' 个疑似混用了绝对坐标和相对位移。'
+const tr=make($('titles'),'tr','');['指标',...names].forEach(x=>make(tr,'th',x))
+D.table.forEach(row=>{const tr=make($('values'),'tr','');row.forEach(x=>make(tr,'td',x))})
+const kind=e=>e.success?'pass':e.false_completion?'miss':e.safety_stop?'stop':'unable'
+const states={pass:'达标',miss:'误报完成',stop:'保护停机',unable:'未达标'}
+for(const [k,label] of Object.entries(states)){
+ const tag=make($('legend'),'span','');make(tag,'i','',k);make(tag,'span',label+' '+data.filter(e=>kind(e)===k).length)
+}
+function show(i,j){
+ const event=D.traces[i][j],path=D.root+'/'+data[i].episode_id+'/'
+ for(const b of $('calls').children)b.classList.toggle('pick',+b.value===j)
+ if(event.images.length){$('rgb').src=path+event.images[0];$('rgb').hidden=false}else{$('rgb').hidden=true;$('rgb').removeAttribute('src')}
+ $('rgb').style.display=event.images.length?'block':'none'
+ $('caption').textContent=event.images[0]||'该轮没有有效图像输入'
+ $('stepTitle').textContent='第 '+(j+1)+' 轮 · '+(event.tool_call?.name||'结束或格式反馈')+' · '+event.latency_s.toFixed(2)+' s'
+ $('step').textContent=JSON.stringify(event,null,2)
+}
+function select(i){
+ let e=data[i],t=D.traces[i]
+ for(const b of $('grid').children)b.classList.toggle('current',+b.value===i)
+ $('seed').textContent='种子 '+e.seed
+ $('phase').textContent=states[kind(e)]+' · 实际清除 '+pct(e.clearance_ratio)
+ $('group').textContent='本场景清除率　'+names.map((n,j)=>n+' '+pct(Object.values(D.cohorts)[j][i].clearance_ratio)).join(' / ')
+ $('foot').textContent='仿真 '+e.sim_seconds.toFixed(2)+' s　·　模型推理 '+e.inference_s.toFixed(2)+' s　·　'+e.suction_count+' 次吸引'
+ $('raw').href=D.root+'/'+e.episode_id+'/interactions.jsonl'
+ $('metrics').href=D.root+'/'+e.episode_id+'/metrics.json'
+ $('rounds').textContent=t.length+' 轮'
+ $('calls').replaceChildren()
+ t.forEach((r,j)=>{
+  const b=make($('calls'),'button',String(j+1).padStart(2,'0')+'  '+(r.tool_call?.name||r.finish?.status||'invalid'))
+  make(b,'span',r.feedback?.error?'拒绝':r.latency_s.toFixed(2)+'s',r.feedback?.error?'err':'muted')
+  b.value=j;b.onclick=()=>show(i,j)
+ })
+ let j=t.findIndex(x=>x.images.length&&x.feedback?.error)
+ if(j<0)j=t.findIndex(x=>x.images.length)
+ show(i,Math.max(0,j))
+}
+function match(e,i,k){return k==='all'||kind(e)===k||k==='recover'&&e.recovered||k==='invalid'&&e.invalid_calls||k==='only'&&e.success&&!v[i].success||k==='zero'&&e.zero_removal}
+function filter(){
+ $('grid').replaceChildren()
+ const ids=data.map((_,i)=>i).filter(i=>match(data[i],i,$('filter').value))
+ $('episodes').textContent=ids.length+' 个回合'
+ ids.forEach(i=>{const b=make($('grid'),'button',i+1,kind(data[i]));b.value=i;b.title='种子 '+data[i].seed;b.onclick=()=>select(i)})
+ if(ids.length)select(ids[0])
+}
+for(const o of $('filter').options)o.disabled=!data.some((e,i)=>match(e,i,o.value))
+$('filter').onchange=filter;filter()
+</script></html>

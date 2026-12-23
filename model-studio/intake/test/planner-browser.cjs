@@ -79,7 +79,7 @@ movie.release()
     await page.waitForSelector('#planCard');
     assert.equal(await page.isVisible('#executePlan'), false);
     await page.click('#messages summary');
-    assert.match(await page.innerText('#instructions'), /SurgClear/);
+    assert.match(await page.innerText('#instructions'), /Surgical-RUA/);
     await page.selectOption('#modelChoice', 'vision');
     await page.selectOption('#effortChoice', 'high');
     await page.click('#endPlan');

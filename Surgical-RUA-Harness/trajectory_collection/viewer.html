@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Surgical-RUA · 专家轨迹复查</title>
+<style>
+:root{font:15px/1.55 system-ui,"Noto Sans CJK SC",sans-serif;color:#1b3342;background:#f1f5f6;font-variant-numeric:tabular-nums;--ink:#163443;--green:#007b71;--mute:#59717d;--line:#dbe4e6}
+*{box-sizing:border-box}body,h1,h2,p{margin:0}main,header>div{max-width:1450px;margin:auto;padding:0 3%}header{background:var(--ink);color:white}header>div,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header>div{height:66px}header strong{font-size:20px;letter-spacing:.4px}header span{color:#bbd0d5;margin-left:14px;font-weight:400;font-size:15px}a{color:var(--green);text-decoration:none;font-weight:550}header a{color:#bdece4;font-size:14px}
+h1{font-size:25px}h2{font-size:18px}small,.note{color:var(--mute);font-size:13px}small{display:block}.heading{padding:23px 0 15px}.cards,.layout,.images{display:grid;gap:16px}.cards{grid-template-columns:repeat(5,1fr);margin-bottom:16px}
+.cards>div,section{background:white;border:1px solid var(--line);border-radius:12px;padding:16px 19px}.cards b{font-size:25px;display:block;letter-spacing:-.6px;margin-top:4px}.cards>div:first-child b{color:var(--green)}
+.layout{grid-template-columns:minmax(345px,1fr) minmax(0,2.1fr);align-items:start}section{padding:20px}
+button,select{font:inherit;border:1px solid #cfdcdf;background:#fff;border-radius:6px;color:inherit;cursor:pointer;padding:5px 10px;font-size:13px}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #5ea5c6}
+button:hover{border-color:var(--green)}button:disabled{opacity:.45;cursor:default}
+#grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:18px 0;max-height:490px;overflow:auto;padding:4px}
+#grid button{padding:0;width:100%;aspect-ratio:1;font-size:12px;font-weight:600;border:none;border-radius:4px}
+#grid button.current{outline:2px solid #102d38;outline-offset:1px}#grid button:hover{filter:brightness(.88)}.pass{color:#116a6b;background:#d0ebe9}.keep{color:white;background:#087b72}.fail{color:#ac4d31;background:#ffe1d6}.stop{color:#fff;background:#a64732}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:7px}
+hr{border:0;border-top:1px solid var(--line);margin:17px 0}#status{padding:4px 10px;font-size:13px;border-radius:5px}.images{grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
+figure{margin:0;position:relative;overflow:hidden;border-radius:8px;aspect-ratio:4/3;background:#13313b}figure img{display:block;width:100%;height:100%}.mask[hidden]{display:none}.mask{position:absolute;inset:0;mix-blend-mode:screen;opacity:.73}
+figcaption{position:absolute;bottom:10px;left:10px;color:white;background:#102632df;border-radius:5px;font-size:12px;padding:3px 9px}
+#metrics{display:flex;flex-wrap:wrap;gap:10px 28px;padding-top:13px}#metrics b{font-size:17px;font-weight:600}
+input{accent-color:var(--green)}input[type=range]{width:100%;margin:14px 0 9px;cursor:pointer}label{font-size:13px;color:var(--mute)}#tool{font:600 15px ui-monospace,monospace;color:var(--green)}#tool.error{color:#ae442b}
+details{margin:14px 0 0}summary{cursor:pointer;color:var(--green);font-size:14px}pre{font:13px/1.55 ui-monospace,monospace;max-height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border-radius:6px;background:#eff4f4}
+footer{padding:15px 0 30px}.links{margin:18px 0 3px;font-size:13px}
+@media(max-width:1050px){.layout{grid-template-columns:1fr}.cards{gap:6px}.cards>div{padding:10px}#grid{grid-template-columns:repeat(20,minmax(0,1fr))}.legend{display:flex;flex-wrap:wrap}}
+@media(max-width:690px){.cards{grid-template-columns:repeat(2,1fr)}.cards b{font-size:22px}#grid{grid-template-columns:repeat(10,minmax(0,1fr))}header span{display:none}section{padding:13px}header>div{height:auto;padding:14px 3%}#metrics{gap:10px 18px}h1{font-size:21px}figcaption{font-size:10px;bottom:3px;left:3px}}
+</style>
+<header><div><strong>Surgical-RUA<span>MuJoCo　/　专家轨迹复查</span></strong><nav><a href="report.md">实验报告</a><a href="episodes.csv">逐回合 CSV</a><a href="summary.json">汇总 JSON</a></nav></div></header>
+<main>
+<div class="row heading"><h1>静态积血清理实验</h1><span id="cohort" class="note"></span></div>
+<div class="cards" id="cards"></div>
+<div class="layout">
+<section>
+<div class="row"><h2>选择回合</h2><select id="filter" aria-label="按结果筛选"><option value="all">全部结果</option><option value="eligible">可导出</option><option value="success">物理达标</option><option value="failed">未达标</option><option value="protection">触发保护</option><option value="stopped">保护停机</option></select></div>
+<div id="grid"></div><div class="legend" id="legend"></div><hr>
+<p class="note" id="criteria"></p>
+<div class="links"><a id="trace">工具记录 ↗</a>　<a id="outcome">评价指标 ↗</a>　<a id="config">场景 ↗</a></div>
+</section>
+<section>
+<div class="row"><h2 id="title"></h2><span id="status"></span></div>
+<div id="metrics"></div>
+<div class="images">
+<figure><img id="first" alt="初始观测"><img class="mask" id="firstMask" alt=""><figcaption>初始观测</figcaption></figure>
+<figure><img id="last" alt="阶段观测"><img class="mask" id="lastMask" alt=""><figcaption id="caption"></figcaption></figure>
+</div>
+<div class="row" style="margin-top:9px"><div id="reason" class="note"></div><label><input id="showMask" type="checkbox" checked> 叠加 U-Net 掩码</label></div>
+<hr>
+<div class="row"><h2>工具调用</h2><nav><button id="prev">上一步</button><button id="play">播放</button><button id="next">下一步</button></nav></div>
+<input id="step" type="range" min="1" aria-label="工具步骤">
+<div class="row"><b id="tool"></b><span id="stamp" class="note"></span></div>
+<details><summary>查看本步决策、参数和返回值</summary><pre id="detail"></pre></details>
+</section>
+</div>
+<footer class="note">图像显示专家最近一次主动观测的画面，机械臂运动期间保留上一帧。时间轴按工具调用推进。固定视角面积来自独立仿真评价器。</footer>
+</main>
+<script type="application/json" id="experiment">__DATA__</script>
+<script>
+const $=id=>document.getElementById(id),data=JSON.parse($('experiment').textContent),s=data.summary,eps=data.episodes
+const pct=x=>x==null?'—':(100*x).toFixed(1)+'%'
+const reason={visually_clear:'连续观测达标',no_localization:'剩余区域无法定位',no_progress:'连续操作无明显改善',operation_limit:'达到操作上限',time_limit:'达到时间上限',safety_stop:'保护停机',unreachable:'剩余候选均已跳过',oracle_clear:'真值残量达标'}
+const kind=e=>e.reason==='safety_stop'?'stop':e.eligible?'keep':e.success?'pass':'fail'
+const names={keep:'可导出',pass:'达标未导出',fail:'未达标',stop:'保护停机'}
+let episode, timer
+function add(parent,name,text,cls=''){const node=document.createElement(name);node.textContent=text;node.className=cls;parent.appendChild(node);return node}
+function stats(el,items){el.replaceChildren();for(const [k,v] of items){const b=add(el,'div','');add(b,'small',k);add(b,'b',v)}}
+$('cohort').textContent=eps[0].expert.toUpperCase()+'  /  '+s.count+' 回合　·　'+eps.reduce((n,x)=>n+x.tool_calls,0).toLocaleString()+' 次调用'
+stats($('cards'),[['物理达标',s.successes+' / '+s.count],['平均清除率',pct(s.clearance_ratio)],['固定视角面积减少',pct(s.visible_reduction)],['保护触发率',pct(s.protection)],['有效示范',s.eligible+' 条']])
+for(const [k,v] of Object.entries(names)){const item=add($('legend'),'span','');add(item,'i','',k);add(item,'span',v+'  '+eps.filter(e=>kind(e)===k).length)}
+$('criteria').textContent='物理达标要求实际清除率至少为 '+pct(data.threshold)+'，液量守恒，关泵并安全撤离。可导出示范还需视觉连续确认、全程无保护触发且来自视觉专家。'
+function pause(){clearInterval(timer);timer=null;$('play').textContent='播放'}
+function step(n){
+ const items=episode.events
+ n=Math.max(1,Math.min(n,items.length));$('step').value=n
+ const [f,t,d,cmd,r]=items[n-1]
+ const k=String(f||1).padStart(6,'0'),path=data.root+'/'+episode.episode_id
+ $('last').style.visibility=f?'visible':'hidden';$('lastMask').style.visibility=f?'visible':'hidden'
+ if($('last').getAttribute('src')!==path+'/rgb/'+k+'.png'){
+ $('last').src=path+'/rgb/'+k+'.png';$('lastMask').src=path+'/masks/'+k+'.png'}
+ $('caption').textContent=f?'最近观测  /  '+f:'尚未观测'
+ $('tool').textContent=cmd.name+'()'+(r.ok===false?'  ·  '+r.code:'');$('tool').className=r.ok===false?'error':''
+ $('stamp').textContent=n+' / '+items.length+'　·　'+t.toFixed(3)+' s'
+ $('detail').textContent=JSON.stringify({decision:d,tool_call:cmd,tool_response:r},null,2)
+ $('prev').disabled=n===1;$('next').disabled=n===items.length
+ if(n===items.length)pause()
+}
+function choose(e){
+ pause();episode=e;const i=eps.indexOf(e)+1
+ for(const b of $('grid').children)b.classList.toggle('current',b.value==i)
+ $('title').textContent='回合 '+String(i).padStart(3,'0')+'　/　种子 '+e.seed
+ $('status').textContent=names[kind(e)];$('status').className=kind(e)
+ $('reason').textContent=(reason[e.reason]||e.reason)+'　·　仿真 '+e.sim_seconds.toFixed(2)+' s'
+ stats($('metrics'),[['积血点',e.pools],['实际清除率',pct(e.clearance_ratio)],['吸走量',e.removed_ml.toFixed(3)+' mL'],['吸引次数',e.suction_count],['TCP 路程',e.tcp_path_m.toFixed(2)+' m']])
+ const path=data.root+'/'+e.episode_id
+ $('trace').href=path+'/trajectory.jsonl';$('outcome').href=path+'/metrics.json';$('config').href=path+'/scenario.yaml'
+ $('first').src=path+'/rgb/000001.png';$('firstMask').src=path+'/masks/000001.png'
+ $('step').max=e.events.length;step(e.events.length)
+}
+function filter(){
+ const type=$('filter').value, grid=$('grid')
+ const list=eps.filter(e=>type==='all'||(type==='failed'?!e.success:type==='stopped'?kind(e)==='stop':e[type]))
+ grid.replaceChildren()
+ for(const e of list){const i=eps.indexOf(e)+1,b=add(grid,'button',i,kind(e));b.value=i;b.title='种子 '+e.seed+' · '+pct(e.clearance_ratio);b.onclick=()=>choose(e)}
+ if(list.length)choose(list.find(e=>e.eligible&&e.pools===3)||list[0])
+}
+for(const opt of $('filter').options)if(opt.value!=='all')opt.disabled=!eps.some(e=>opt.value==='failed'?!e.success:opt.value==='stopped'?kind(e)==='stop':e[opt.value])
+$('filter').onchange=filter
+$('showMask').onchange=()=>document.querySelectorAll('.mask').forEach(m=>m.hidden=!$('showMask').checked)
+$('step').oninput=()=>{pause();step(+$('step').value)}
+$('prev').onclick=()=>{pause();step(+$('step').value-1)}
+$('next').onclick=()=>{pause();step(+$('step').value+1)}
+$('play').onclick=()=>{if(timer){pause();return}if($('step').value===$('step').max)step(1);$('play').textContent='暂停';timer=setInterval(()=>step(+$('step').value+1),320)}
+filter()
+</script></html>

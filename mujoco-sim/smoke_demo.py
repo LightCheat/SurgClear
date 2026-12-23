@@ -7,6 +7,7 @@ import zipfile
 import numpy as np
 
 from bleeding_demo import positive
+from simulate import preview_path
 from smoke_simulator.output import BAR_HEIGHT, SmokeCapture, export
 from smoke_simulator.overview import Overview, SIDE
 from smoke_simulator.renderer import Camera, configure_gl
@@ -17,7 +18,7 @@ WIDTH, HEIGHT, FPS = 960, 600, 20
 
 
 def parameters():
-    p = argparse.ArgumentParser(description='SurgClear · 组织接触产烟、蒸汽及三维吸引演示')
+    p = argparse.ArgumentParser(description='Surgical-RUA · 组织接触产烟、蒸汽及三维吸引演示')
     p.add_argument('--tissue', type=Path, help='TissueLab 历史目录、导出目录、XML 或 ZIP')
     p.add_argument('--kind', choices=['cut', 'coag', 'steam'], default='cut', help='切割、凝血或血液受热')
     p.add_argument('--blood', action='store_true', help='同时启用液膜出血，steam 自动启用')
@@ -107,8 +108,9 @@ def offline(s, args, capture):
                 s.report()
 
         if args.preview:
-            export(frames(), args.preview, FPS)
-            print(f'已保存 {args.preview}')
+            path = preview_path(args.preview, 'piper' if args.piper else 'smoke')
+            export(frames(), path, FPS)
+            print(f'已保存 {path}')
         else:
             for _ in frames():
                 pass
@@ -156,7 +158,7 @@ def interactive(s, args, capture):
     width = WIDTH+SIDE if wide and not args.no_hud else WIDTH
     display = Overview(FPS)
     g.window_hint(g.RESIZABLE, False)
-    window = g.create_window(width, height, 'SurgClear  /  Surgical smoke', None, None)
+    window = g.create_window(width, height, 'Surgical-RUA  /  Surgical smoke', None, None)
     if not window:
         g.terminate()
         raise RuntimeError('无法创建 GLFW 窗口。')

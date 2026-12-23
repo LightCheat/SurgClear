@@ -1,0 +1,6 @@
+# Install alongside the Harness dependencies and a CUDA-enabled torch/torchvision pair.
+transformers==5.22.2
+peft==0.20.0
+accelerate==1.14.0
+bitsandbytes==0.51.0
+safetensors==0.8.0

@@ -1,0 +1,9 @@
+inherits: sft_v0.yaml
+name: sft_smoke
+epochs: 1
+steps: 100
+eval_steps: 50
+save_steps: 50
+intermediate_per_kind: 5
+generation_per_kind: 1
+restart_step: 50

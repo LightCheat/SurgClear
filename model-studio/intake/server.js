@@ -244,13 +244,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     server.listen(port, '127.0.0.1');
     await once(server, 'listening');
-    console.log('SurgClear  http://127.0.0.1:' + server.address().port);
+    console.log('Surgical-RUA  http://127.0.0.1:' + server.address().port);
   } catch (error) {
     if (error.code === 'EADDRINUSE' && (await isStudioRunning(port))) {
-      console.log(`SurgClear 工作台已在运行，请直接打开 http://127.0.0.1:${port}/`);
+      console.log(`Surgical-RUA 工作台已在运行，请直接打开 http://127.0.0.1:${port}/`);
     } else if (error.code === 'EADDRINUSE') {
       console.error(
-        `端口 ${port} 已被占用，无法确认是当前工作台。请在 SurgClear 根目录运行以下命令自动选择空闲端口。\nPORT=0 ./model-studio/intake/start.sh`,
+        `端口 ${port} 已被占用，无法确认是当前工作台。请在 Surgical-RUA 根目录运行以下命令自动选择空闲端口。\nPORT=0 ./model-studio/intake/start.sh`,
       );
       process.exitCode = 1;
     } else {

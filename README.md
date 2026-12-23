@@ -1,6 +1,6 @@
-# SurgClear
+# Surgical-RUA
 
-SurgClear 是一个在本机运行的手术影像建模与三维展示工程。可以从同一场景的照片和视频生成带颜色、纹理的 Blender 模型，再将 TissueLab 的建模结果转换为 MuJoCo 场景，放入手术台上训练假人的腹部。
+Surgical-RUA 是一个在本机运行的手术影像建模与三维展示工程。可以从同一场景的照片和视频生成带颜色、纹理的 Blender 模型，再将 TissueLab 的建模结果转换为 MuJoCo 场景，放入手术台上训练假人的腹部。
 
 | 想做什么 | 从哪里开始 | 主要输出 |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ SurgClear 是一个在本机运行的手术影像建模与三维展示工程。�
 
 ## 快速开始
 
-以下命令在 Ubuntu 的 SurgClear 工程根目录执行。推荐先用内置示例跑通流程，无需登录或使用 ChatGPT 额度。
+以下命令在 Ubuntu 的 Surgical-RUA 工程根目录执行。推荐先用内置示例跑通流程，无需登录或使用 ChatGPT 额度。
 
 ### 1. 启动 TissueLab
 
@@ -60,7 +60,7 @@ job=TissueLab/asset/20261214_020106
 - **摆放与尺寸**　组织和血管整体居中，最低点贴合槽底。方槽边长取水平包围盒的长边加 4 mm，深度取模型高度加 2 mm。开口最大为 208 × 208 mm，深度上限为 164 mm。超出时仅等比例缩小本次显示，终端会打印比例，原文件保持不变。
 - **腹腔内壁**　加载模型时自动沿组织外轮廓生成四面弧形内壁，从边缘贴图或材质取色，与组织形成视觉衔接。未加载时保留空槽。
 - **观察视角**　按 `]` 切换到腹部相机，按 `Esc` 回到自由相机。鼠标左键拖动旋转，右键拖动平移，`Shift` 加右键拖动可在水平面内平移。右键双击组织可重设视角中心，滚轮缩放。
-- **其他场景**　加上 `--preview preview.png` 可渲染图片后退出。用 `--scene mujoco-sim/table.xml` 可单独查看手术台。`--scene` 与 `--tissue`、`--abdomen` 互斥。
+- **其他场景**　加上 `--preview mujoco-sim/demos/table/preview.png` 可渲染图片后退出。用 `--scene mujoco-sim/assets/table.xml` 可单独查看手术台。`--scene` 与 `--tissue`、`--abdomen` 互斥。
 
 ### 4. 对比两种出血演示
 
@@ -156,6 +156,10 @@ job=TissueLab/asset/20261214_020106
 
 ## 文件保存在哪里
 
+MuJoCo 内置的 [手术台](mujoco-sim/assets/table.xml) 和 [PiPER 机械臂](mujoco-sim/assets/piper.xml) 模型描述及配套网格统一存放在 [`mujoco-sim/assets/`](mujoco-sim/assets/)。TissueLab 导出的组织模型保留在各自的历史目录中。
+
+MuJoCo 的演示图片、WebP 动画和 MP4 视频按功能存放在 [`mujoco-sim/demos/`](mujoco-sim/demos/README.md)。在工程根目录或 `mujoco-sim/` 中运行时，给 `--preview` 传文件名即可自动归类。例如 `python mujoco-sim/simulate.py --piper --preview arms.png` 会生成 `mujoco-sim/demos/piper/arms.png`。演示媒体仅保存在本机，训练数据和场景记录仍使用各自的输出目录。
+
 TissueLab 每次建模建立独立目录。以下为已完成转换和保存的典型结构。
 
 ```text
@@ -189,7 +193,7 @@ Model Studio 的原始素材按生成批次归档到 `model-studio/assets/<日�
 | 问题 | 处理方式 |
 | --- | --- |
 | 默认端口被占用 | TissueLab 可用 `TISSUELAB_PORT=8745 ./TissueLab/start.sh`。Model Studio 可用 `PORT=0 ./model-studio/intake/start.sh`，按终端显示的地址访问。 |
-| 找不到 Blender | TissueLab 用 `BLENDER_EXE`，Model Studio 用 `SURGCLEAR_BLENDER`。将对应环境变量设为 Blender 可执行文件的绝对路径后重启服务。 |
+| 找不到 Blender | TissueLab 用 `BLENDER_EXE`，Model Studio 用 `SURGICAL_RUA_BLENDER`，也兼容旧变量 `SURGCLEAR_BLENDER`。将对应环境变量设为 Blender 可执行文件的绝对路径后重启服务。 |
 | 加载模型包时找不到场景 | 在 TissueLab 中完成 **转换为 MuJoCo** 并重新保存。仅含 Blender 工程的 ZIP 无法放入假人。 |
 | 转换或建模失败 | 检查 TissueLab 任务目录内的 `mujoco.log` 或 `engine.log`，并核对 Blender 路径、目录权限和磁盘空间。 |
 

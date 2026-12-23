@@ -14,7 +14,7 @@
 
 ## Ubuntu 启动
 
-在 SurgClear 根目录运行以下命令。
+在 Surgical-RUA 根目录运行以下命令。
 
 ```bash
 ./TissueLab/start.sh
@@ -37,7 +37,7 @@ BLENDER_EXE="$HOME/.local/bin/blender" ./TissueLab/start.sh
 
 默认检查环境变量 BLENDER_EXE、PATH、用户的 ~/.local/bin 和常用安装目录。更换 Blender 版本前先停止已有服务。运行环境位于 `.python/` 和 `.venv/`，本地状态位于 `local/`，工程和归档素材位于 `asset/`，这些目录均已被 Git 忽略。
 
-在 SurgClear 根目录运行包含真实 Blender 渲染的测试。测试用模拟接口代替真实账号请求。
+在 Surgical-RUA 根目录运行包含真实 Blender 渲染的测试。测试用模拟接口代替真实账号请求。
 
 ```bash
 cd TissueLab
@@ -77,7 +77,7 @@ env -u PYTHONPATH -u PYTHONHOME BLENDER_TEST=1 .venv/bin/python -m pytest tests 
 
 每次转换的文件位于 `TissueLab/asset/<时间戳>/mujoco/`。其中 `manifest.json` 对应原始对象和材质名称、场景尺寸（米）与网格数量。`preview.png` 是主视角渲染。原工程保留不变。若在 Blender 中修改并保存了归档工程，重新打开该条记录即可再次转换，之前的输出会备份到同级目录。排错时可查看该任务下的 `mujoco.log`。
 
-在 SurgClear 根目录也可用命令行加载场景。将示例时间戳换成实际工程的时间戳。
+在 Surgical-RUA 根目录也可用命令行加载场景。将示例时间戳换成实际工程的时间戳。
 
 ```bash
 ./TissueLab/.venv/bin/python -E mujoco-sim/simulate.py --scene TissueLab/asset/20261214_001111/mujoco/scene.xml

@@ -1,4 +1,4 @@
-"""A contact-gated virtual cautery and an independent smoke state in SurgClear."""
+"""A contact-gated virtual cautery and an independent smoke state in Surgical-RUA."""
 import numpy as np
 
 from suction_scene import SuctionScene

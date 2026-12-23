@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; img-src 'self' file:; style-src 'self' file: 'unsafe-inline'; connect-src 'none'; frame-src 'none'; base-uri 'self' file:">
+<title>长时序决策与自主终止 · Surgical RUA 12.8</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="./data.js"></script>
+<script defer src="./app.js"></script>
+</head>
+<body>
+<header>
+  <div class="shell bar">
+    <a href="#overview" class="brand">
+      <svg viewBox="0 0 38 38" width="34" height="34" aria-hidden="true">
+        <rect width="38" height="38" rx="11" fill="#0B716B"/>
+        <path d="M6 20h7l3-10 6 18 3-8h7" fill="none" stroke="white" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Surgical RUA <span>12.8</span>
+    </a>
+    <nav aria-label="报告导航">
+      <a href="#overview">实验总览</a><a href="#paired">配对比较</a><a href="#trace">轨迹浏览</a><a href="#sources">统计口径</a>
+    </nav>
+    <div class="status" id="status">离线快照</div>
+  </div>
+</header>
+<main class="shell">
+  <noscript>请在浏览器中允许本地 JavaScript，以便查看交互式报告。</noscript>
+  <p id="error" role="alert" hidden></p>
+  <section id="overview" class="panel" aria-label="实验总览">
+    <article class="hero">
+      <div>
+        <small>Phase 12.8　/　冻结 R1　/　静态积血仿真</small>
+        <h1>长时序决策与自主终止</h1>
+        <p id="lede"></p>
+      </div>
+      <aside>
+        <div class="flex"><span>已核验评估单元</span><b id="total"></b></div>
+        <progress id="bar" max="150"></progress>
+        <div id="runtime"></div>
+      </aside>
+    </article>
+    <div class="heading"><h2>五组闭环表现</h2><span>各列按已提交场景计算，短时失败也计入平均耗时</span></div>
+    <div class="frame scroll"><table>
+      <thead><tr><th>实验组</th><th>严格完成</th><th>平均清除</th><th>场均轮数</th><th>场均墙钟</th><th>请求耗尽</th><th>有效复查</th><th>误报完成</th><th>兜底</th><th>碰撞</th></tr></thead>
+      <tbody id="groups"></tbody>
+    </table></div>
+    <p class="note">墙钟按整场执行计，另计回放。历史 A 组与本次新运行分列，耗时差异可能包含机器负载的影响。严格完成要求物理达标、主动关泵、撤离、泵后复查和正式完成声明。</p>
+    <div class="heading"><h2>联合组 E 的研究目标</h2><span>30 场齐全后判定达成情况</span></div>
+    <div class="goals" id="goals"></div>
+    <section id="findings" hidden>
+      <div class="heading"><h2>提前退出与有效清理</h2><span>选一个例子，逐轮查看同场差异</span></div>
+      <p id="interpret"></p>
+      <div class="controls" id="examples"></div>
+    </section>
+    <div class="heading"><h2>执行与成本</h2>
+      <div class="controls">
+        <label>范围<select id="cohort"><option value="stats">全部已提交</option><option value="strict">各组严格成功</option><option value="common">五组共同成功</option></select></label>
+        <label>显示<select id="aggregate"><option value="mean">场均</option><option value="median">中位数</option><option value="p95">P95</option><option value="total">合计</option></select></label>
+      </div>
+    </div>
+    <div id="cost" class="frame scroll"></div>
+    <p class="note" id="costNote"></p>
+    <div class="heading"><h2>终止证据与调用行为</h2><span>按组累计，完整判据见统计口径</span></div>
+    <div id="evidence" class="frame scroll"></div>
+    <p class="note">“单步证据”要求仅凭非组合调用也满足主动关泵、撤离和复查。安全报告无法完成、保护停机和未正式结束分别统计，部分条件可能同时发生。</p>
+    <div class="heading"><h2>关键事件之后</h2>
+      <label>界点<select id="landmark"><option value="post90">首次达到 90%</option><option value="post_gain">最后有效吸引</option><option value="post_pump">末次泵段结束</option></select></label>
+    </div>
+    <div id="suffix" class="frame scroll"></div>
+    <p class="note">仅统计发生相应事件的场景。按原子步骤定位，后续推理从下一轮计起。余下动作可能用于继续清理、复查或撤离。</p>
+  </section>
+
+  <section id="paired" class="panel" hidden>
+    <div class="heading">
+      <div><small>以场景为单位　/　仅计双方已提交的场景</small><h1>配对比较</h1></div>
+      <label>对照<select id="compare"><option value="E">E 联合机制 − A</option><option value="B">B 状态反馈 − A</option><option value="C">C 组合工具 − A</option><option value="D">D 进展记忆 − A</option></select></label>
+    </div>
+    <div id="outcomes"></div>
+    <div class="heading"><h2>逐场差异</h2><label>筛选<select id="pairFilter"><option value="">全部</option><option value="gained">新增成功</option><option value="lost">丢失成功</option><option value="both">共同成功</option><option value="neither">共同失败</option></select></label></div>
+    <div id="contrasts" class="frame scroll"></div>
+    <p class="note">选择种子进入该场景的五组轨迹。E−A 是主比较，逐项机制用于探索，无法据此单独识别全部交互效应。</p>
+  </section>
+
+  <section id="trace" class="panel" hidden>
+    <div class="heading">
+      <div><small>同一静态初态　/　按场景查看</small><h1>轨迹浏览</h1></div>
+      <div class="controls"><button id="prevSeed" aria-label="上一场">‹</button>
+        <select id="seed" aria-label="选择种子"></select><button id="nextSeed" aria-label="下一场">›</button></div>
+    </div>
+    <div class="frame scroll"><div id="matrix"></div></div>
+    <p class="legend"><i class="ok"></i>严格完成 <i class="miss"></i>未严格完成 <i class="none"></i>尚无结果　点击色块切换场景及组别</p>
+    <div id="comparison" class="choices"></div>
+    <div id="loading" role="status"></div>
+    <div id="inspect" hidden>
+      <article class="frame" id="verdict"></article>
+      <div class="frame controlsBlock">
+        <div class="heading">
+          <div class="controls"><button id="back" aria-label="上一轮">‹</button><span id="counter"></span><button id="forward" aria-label="下一轮">›</button></div>
+          <div class="controls" id="jumps">
+            <button data-jump="start">首轮</button><button data-jump="post90">首次 90%</button>
+            <button data-jump="post_gain">最后有效吸引</button><button data-jump="post_pump">末次关泵</button>
+            <button data-jump="fail">下次异常</button><button data-jump="combo">下次组合</button>
+            <button data-jump="end">末轮</button>
+          </div>
+        </div>
+        <input type="range" id="seek" min="1" value="1" aria-label="决策轮数">
+        <div class="flex"><span id="clock"></span><select id="calls" aria-label="跳到决策"></select></div>
+      </div>
+      <div class="split">
+        <article class="frame camera">
+          <div class="flex"><h3>仿真相机</h3><span id="frameLabel"></span></div>
+          <div id="frame"></div>
+          <p id="freshness"></p>
+          <div id="thumbnails" class="scroll"></div>
+          <p class="note">选缩略图跳至采集轮。显示到本轮为止最近一次实际采图，过期图仅供回看。</p>
+        </article>
+        <article class="frame event">
+          <div class="flex"><h3 id="action"></h3><span id="latency"></span></div>
+          <pre id="raw"></pre>
+          <div class="tabs">
+            <button data-tab="feedback">原子反馈</button><button data-tab="memory">公开记忆</button><button data-tab="score">评分与回放</button>
+          </div>
+          <div id="content"></div>
+        </article>
+      </div>
+      <div class="heading"><h2>该场原始文件</h2><span id="origin"></span></div>
+      <div id="rawLinks" class="links"></div>
+    </div>
+  </section>
+  <section id="sources" class="panel" hidden>
+    <small>Phase 12.8　/　方法与证据</small>
+    <h1>统计口径与原始文件</h1>
+    <article class="frame copy">
+      <h2>试验设置</h2>
+      <p>沿用 Phase 12.6 的 R1 模型、原任务说明 T 和 14 个原子工具。A 复核历史 R1。B 增加公开状态反馈，C 开放四个可选组合工具，D 保留进展记忆，E 合用三项。每个开发场景均从相同初态单独运行。</p>
+      <p>每场最多推进 75 秒仿真，生成 256 轮决策，计费 240 个原子请求。组合按实际尝试的原子请求计费，预检未展开的具名请求计一次。模型推理期间仿真暂停。</p>
+      <h2>如何读数</h2>
+      <p>实际清除率按吸走量除以初始量计算。严格自主完成要求至少 90% 且满足液量守恒、关泵、撤离、碰撞和停机等物理条件，还要求主动关泵、主动撤离、末次泵段结束后有效新帧复查，以及被接受的 completed 声明。误报指声明完成但未通过原物理条件。碰撞按已接受状态计数。外部清理发生在评分之后。</p>
+      <p>一轮决策只计一次耗时及 token，展开后每个子步骤独立记录。三类查询是碰撞、TCP 位姿和运动状态。有效吸引要求一个原子步骤的新增吸走量大于 10⁻¹⁰ mL。场均墙钟不含独立回放。累计墙钟包含开发和运行，不应与其子项相加。</p>
+      <p>配对自助法以种子为单位，抽样 20,000 次，随机种子 12800。严格完成另报不一致对双侧精确检验。所有数据仅支持这批静态积血仿真开发场景的诊断。</p>
+    </article>
+    <div class="heading"><h2>报告与索引</h2><span id="run"></span></div>
+    <div id="files" class="links"></div>
+  </section>
+</main>
+<footer class="shell">Surgical RUA　/　Phase 12.8　·　仅限本地 MuJoCo 静态仿真开发集</footer>
+</body>
+</html>
+

@@ -46,7 +46,7 @@ test('authorization uses the official endpoint, PKCE, unique state and a rejecti
   const url = await start(),
     q = url.searchParams;
   assert.equal(url.origin, 'https://auth.openai.com');
-  assert.equal(q.get('agent_name_hint'), 'SurgClear');
+  assert.equal(q.get('agent_name_hint'), 'Surgical-RUA');
   assert.equal(q.get('client_id'), 'dynamic_agent_client');
   assert.equal(q.get('code_challenge_method'), 'S256');
   for (const key of ['state', 'nonce', 'code_challenge', 'ext_agent_host_id']) assert.ok(q.get(key));

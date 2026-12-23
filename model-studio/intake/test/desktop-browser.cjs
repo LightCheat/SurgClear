@@ -12,7 +12,9 @@ const { setTimeout: delay } = require('node:timers/promises');
   const temp = await fs.mkdtemp(path.resolve('.test-'));
   const video = process.argv.includes('--video');
   const real =
-    process.env.SURGCLEAR_BLENDER || path.join(require('node:os').homedir(), '.local/bin/blender');
+    process.env.SURGICAL_RUA_BLENDER ||
+    process.env.SURGCLEAR_BLENDER ||
+    path.join(require('node:os').homedir(), '.local/bin/blender');
   const wrapper = path.join(temp, 'editor');
   const log = path.join(temp, 'events');
   const watch = path.join(temp, 'watch.py');
@@ -48,7 +50,7 @@ exec "${real}" "\${args[@]}" >> "${temp}/blender.log" 2>&1
 `,
     { mode: 0o700 },
   );
-  process.env.SURGCLEAR_BLENDER = wrapper;
+  process.env.SURGICAL_RUA_BLENDER = wrapper;
   let calls = 0;
   const server = await studio(temp, {
     state: async () => ({ active: 'test', connected: true, sharing: true, name: 'Test', profiles: [] }),

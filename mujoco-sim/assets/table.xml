@@ -1,4 +1,4 @@
-<mujoco model="SurgClear Operating Table">
+<mujoco model="Surgical-RUA Operating Table">
   <!-- Static operating table in metres. The seat surface is at z = 0.750. -->
   <statistic center="0 0 0.45" extent="1.88"/>
   <visual>
@@ -20,20 +20,20 @@
     <material name="floor" texture="tile" texuniform="true" texrepeat=".72 .72" specular=".02"/>
 
     <!-- Dimensions below are full panel lengths, widths and heights. -->
-    <mesh name="head_pad" file="assets/rounded_panel.obj" scale=".275 .435 .066"/>
-    <mesh name="back_pad" file="assets/rounded_panel.obj" scale=".535 .544 .066"/>
-    <mesh name="seat_pad" file="assets/rounded_panel.obj" scale=".512 .544 .066"/>
-    <mesh name="leg_pad" file="assets/rounded_panel.obj" scale=".738 .260 .066"/>
-    <mesh name="head_tray" file="assets/rounded_panel.obj" scale=".272 .430 .040"/>
-    <mesh name="back_tray" file="assets/rounded_panel.obj" scale=".535 .537 .040"/>
-    <mesh name="seat_tray" file="assets/rounded_panel.obj" scale=".512 .537 .040"/>
-    <mesh name="leg_tray" file="assets/rounded_panel.obj" scale=".738 .254 .040"/>
-    <mesh name="drive" file="assets/rounded_panel.obj" scale=".495 .362 .088"/>
-    <mesh name="lower_column" file="assets/rounded_panel.obj" scale=".302 .278 .224"/>
-    <mesh name="column_trim" file="assets/rounded_panel.obj" scale=".309 .285 .018"/>
-    <mesh name="chassis" file="assets/rounded_panel.obj" scale=".866 .442 .074"/>
-    <mesh name="bumper" file="assets/rounded_panel.obj" scale=".872 .448 .028"/>
-    <mesh name="cover" file="assets/rounded_panel.obj" scale=".650 .417 .036"/>
+    <mesh name="head_pad" file="rounded_panel.obj" scale=".275 .435 .066"/>
+    <mesh name="back_pad" file="rounded_panel.obj" scale=".535 .544 .066"/>
+    <mesh name="seat_pad" file="rounded_panel.obj" scale=".512 .544 .066"/>
+    <mesh name="leg_pad" file="rounded_panel.obj" scale=".738 .260 .066"/>
+    <mesh name="head_tray" file="rounded_panel.obj" scale=".272 .430 .040"/>
+    <mesh name="back_tray" file="rounded_panel.obj" scale=".535 .537 .040"/>
+    <mesh name="seat_tray" file="rounded_panel.obj" scale=".512 .537 .040"/>
+    <mesh name="leg_tray" file="rounded_panel.obj" scale=".738 .254 .040"/>
+    <mesh name="drive" file="rounded_panel.obj" scale=".495 .362 .088"/>
+    <mesh name="lower_column" file="rounded_panel.obj" scale=".302 .278 .224"/>
+    <mesh name="column_trim" file="rounded_panel.obj" scale=".309 .285 .018"/>
+    <mesh name="chassis" file="rounded_panel.obj" scale=".866 .442 .074"/>
+    <mesh name="bumper" file="rounded_panel.obj" scale=".872 .448 .028"/>
+    <mesh name="cover" file="rounded_panel.obj" scale=".650 .417 .036"/>
   </asset>
   <default>
     <default class="frame">

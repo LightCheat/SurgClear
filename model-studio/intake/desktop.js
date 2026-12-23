@@ -27,7 +27,10 @@ export async function launchDesktop(output, config, onStage = () => {}) {
   try {
     job = await mkdtemp(join(output, '.desktop-'));
     await writeFile(join(job, 'request.json'), JSON.stringify({ ...config, output }), { mode: 0o600 });
-    const binary = process.env.SURGCLEAR_BLENDER || (existsSync(installed) ? installed : 'blender');
+    const binary =
+      process.env.SURGICAL_RUA_BLENDER ||
+      process.env.SURGCLEAR_BLENDER ||
+      (existsSync(installed) ? installed : 'blender');
     const args = [
       '--factory-startup',
       '--disable-autoexec',

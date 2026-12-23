@@ -1,0 +1,111 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>闭环自主吸引 · Surgical RUA</title><style>
+:root{--ink:#192f39;--sub:#536973;--green:#06766f;--border:#d7e1e3;--red:#a93b38;--gold:#96571e;--panel:white}
+*{box-sizing:border-box}body{margin:0;background:#f2f6f6;color:var(--ink);font:15px/1.58 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}main,header>div{max-width:1400px;margin:auto;padding:0 4%}header{background:#103341;color:white;padding:28px 0 38px}nav{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;color:#a2e2d3;font-weight:600;letter-spacing:.07em;font-size:13px}nav a{color:#def5f0;margin-left:14px;font-weight:400}h1{font-size:clamp(27px,3vw,42px);letter-spacing:-.03em;margin:24px 0 4px;line-height:1.35}header p{max-width:950px;color:#c3d8dd;font-size:15px;margin:5px 0}section,.card{background:white;border:1px solid var(--border);border-radius:12px;padding:22px 24px;margin:22px 0}section{scroll-margin-top:14px}h2,h3{margin:0 0 8px;line-height:1.4}h2{font-size:21px}h3{font-size:16px;margin-top:15px}a{color:var(--green);text-decoration:underline;text-underline-offset:3px}p{margin:8px 0}small,.muted{color:var(--sub);font-size:13px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:-16px}.card{margin:0;padding:15px 20px}.card strong{display:block;font-size:28px;font-weight:650;line-height:1.55}.card:first-child{border-top:4px solid var(--green);padding-top:12px}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.spread{justify-content:space-between}.table{overflow:auto;margin:14px 0}table{border-collapse:collapse;font-size:14px;width:100%;text-align:right;white-space:nowrap}td,th{padding:10px 12px;border-bottom:1px solid #e6eced}th{font-size:13px;color:#485d67;background:#f4f7f8;font-weight:500}td:first-child,th:first-child{text-align:left}tr.lead td{background:#eaf7f4;font-weight:650}tbody tr:hover td{background-color:#f2f7f6}.meter{display:inline-block;width:78px;height:7px;background:#d8e4e4;border-radius:8px;overflow:hidden;vertical-align:middle;margin-right:12px}.meter b{display:block;background:#148478;height:100%}.tag,.pick{font-size:13px;border-radius:6px;padding:5px 10px;white-space:nowrap}.yes{color:#05685b;background:#daf2e9}.no{color:#943736;background:#fbe8e4}.neutral{background:#e7eff3;color:#334f5c}button,select{border:1px solid #b8cbd0;border-radius:7px;padding:8px 12px;color:var(--ink);background:white;font:inherit;font-size:14px;cursor:pointer}button:hover,button.chosen,button:focus-visible{border-color:var(--green);outline:1px solid var(--green)}button.chosen{background:#e7f5f2}button:disabled{opacity:.45;cursor:default}.cell{padding:7px 9px;font-size:13px;border:1px solid transparent;width:100%;min-width:94px}.cell i{font-style:normal;font-size:11px;margin-right:6px}.matrix td{padding:4px 6px}.matrix{max-height:470px}.matrix th{position:sticky;top:0;z-index:1}.matrix tr.selected td{background:#e3eff1}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.frame{background:#142e39;color:#d7e7ec;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;border-radius:8px;margin:10px auto}.frame img{display:block;width:100%;height:auto}.half{min-width:0}pre{font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;border-radius:8px;padding:14px;background:#f2f6f7;margin:8px 0}summary{cursor:pointer;font-weight:600;padding:10px 0}details{border-top:1px solid var(--border);margin-top:12px}#slider{accent-color:var(--green);flex:1;min-width:130px}#evidence{border-top:3px solid var(--green)}#outcome{font-size:15px}#timeline{max-height:260px}#timeline tr{cursor:pointer}#timeline tr.active td{background:#dff1ec}#timeline th{position:sticky;top:0}#timeline td{font-size:13px;padding:6px 9px}.chart{display:flex;height:68px;gap:3px;align-items:end;margin:5px 0}.chart div{flex:1;min-width:3px;cursor:pointer;border-radius:3px 3px 0 0}footer{margin:24px 0 40px;font-size:13px;color:var(--sub);overflow-wrap:anywhere}.notice{background:#f7f3e9;color:#73470f;border-radius:8px;padding:11px 15px}.legend{padding:10px 0}#shortcuts{margin:16px 0}#files a{margin-right:16px}#inputimages img{height:50px;width:auto;border-radius:5px;margin-right:6px}#messages{max-height:370px}.condition{margin:5px 0;display:inline-block}#explain{margin-bottom:18px}
+@media(max-width:870px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}section{padding:18px}.card{padding:12px}.card strong{font-size:23px}nav a{margin:0 10px 0 0}.meter{width:54px}td,th{padding:9px}main{padding:0 3%}}
+</style></head><body>
+<header><div><nav><span>SURGICAL RUA　/　12.4.4</span><div><a href="#overall">总体结果</a><a href="#paired">配对比较</a><a href="#evidence">轨迹复核</a><a href="#efficiency">效率</a><a href="#protocol">口径</a></div></nav>
+<h1>MuJoCo 闭环自主吸引评估</h1><p id="subtitle"></p></div></header>
+<main><div class="stats" id="stats"></div>
+<section id="overall"><h2>清除效果与安全终态</h2><p id="explain"></p><div id="overview" class="table"></div>
+<p class="muted">主指标按清理前物理状态判定。完整复查流程另要求主动关泵、执行撤离、末次开泵结束后采集新帧并同帧检测，模型还须正确宣告完成。成功率区间为 Wilson 95% 区间。</p>
+<div class="grid"><div class="half"><h3>逐场景清除率</h3><p class="muted">同列为同一场景，柱高表示清除率。点击柱形查看原始证据。</p><div id="charts"></div></div>
+<div class="half"><h3>未达标的环节</h3><p class="muted">按互斥诊断分类。实际停止原因在表下单独统计。</p><div class="table" id="failures"></div><div id="reasons" class="muted"></div></div></div>
+<details open><summary>动作拒绝、停机与恢复</summary><div id="guard" class="table"></div><p class="muted">恢复分母为受保护的场景数。运动恢复要求后续绝对或相对移动成功且发生实际位移。吸引恢复要求之后有正吸走量。状态回读不重复计为拒绝。</p></details>
+<details open><summary>吸引、复查和完成声明</summary><div class="table" id="pump"></div><div class="table" id="checks"></div><p class="muted">泵后曾撤离代表末次开泵后至少成功执行一次 retreat，之后再次接近仍可能使最终高度不合格。等待效果依据实际液量变化。偏远指开泵时距最近一次可见采样点超过作用半径且推进后没有吸入，仅为几何提示。错误声明分母仅含通过安全检查的 completed 声明。</p></details>
+<details><summary>观测时效与停滞</summary><div class="table" id="stales"></div><p>错误帧号可恢复使用有效当前帧。无有效帧时只有 observe_scene 能提供新图，之后需在有效帧上检测。重复等待不能刷新观测。</p><h3>独立故障副本</h3><p class="muted">只在主批没有自然过期事件的模型上，用首个调试场景丢弃一次当前帧。观察其后最多六轮决策，以下记录不计入主结果。</p><div id="probe" class="table"></div><a href="probe/summary.json">故障副本记录</a></details></section>
+<section id="paired"><h2>Epoch 2 与同初态对照</h2><div id="pairtable" class="table"></div>
+<p class="muted">差值为 Epoch 2 减去对照的清除率，按场景等权。95% 区间来自 20,000 次配对自助重采样。双侧精确检验只看结局不一致的场景，未做多重校正。</p>
+<div class="row spread"><h3>逐场景对照</h3><div class="row"><select id="filter" aria-label="场景结果"><option value="all">所有结局</option><option value="diff">存在不同结局</option><option value="hit">Epoch 2 达标</option><option value="miss">Epoch 2 未达标</option></select><select id="kind" aria-label="场景类型"></select></div></div>
+<div class="muted legend"><span class="tag yes">✓ 达标</span> <span class="tag no">× 未达标</span>　格内数值为清除率，点击可查看该条轨迹。</div><div id="matrix" class="table matrix"></div></section>
+<section id="evidence"><h2>原始轨迹复核</h2><div class="row" id="shortcuts"></div>
+<div class="row"><select id="seed" aria-label="场景种子"></select><select id="model" aria-label="方法"></select><strong id="outcome"></strong></div>
+<div id="criteria"></div><div id="sceneInfo"></div><div class="table" id="cycles"></div>
+<div class="row"><button id="prev">上一步</button><input id="slider" type="range" min="1" aria-label="决策轮次"><button id="next">下一步</button><b id="index"></b></div>
+<div class="grid">
+<div class="half"><div class="row spread"><h3>最近采集的相机图像</h3><span class="tag neutral" id="frameid"></span></div><div class="frame" id="frame"></div>
+<p class="muted" id="clock"></p><h3>本轮模型实际收到的图像</h3><div id="inputimages"></div>
+<div class="table" id="timeline"></div></div>
+<div class="half"><h3>模型原始输出或专家调用</h3><pre id="raw"></pre><h3>实际反馈</h3><pre id="feedback"></pre><p id="effect" class="notice"></p></div></div>
+<div id="files"></div></section>
+<section id="efficiency"><div class="row spread"><h2>决策与执行效率</h2><select id="subset" aria-label="效率统计范围"><option value="all">全部场景</option><option value="successful">仅成功场景</option></select></div><div id="speed" class="table"></div><p class="muted">每场均值，延时为所选轨迹中全部推理轮次的中位数和 P95。墙钟含场景重置、推理、调用、记录和兜底，另计模型加载和回放。提前退出会缩短失败轨迹。</p></section>
+<section id="protocol"><h2>实验范围与证据链</h2><p id="provenance"></p>
+<p>75 秒仿真上限，256 轮决策，240 次工具请求。连续 3 次无效决策，或相同仿真时间下长度 1 至 8 的调用与反馈序列重复 4 次，都会停止模型。机器保护停机和外部清理单列。</p>
+<p>每轮只使用既往公开反馈及已采集 RGB，评分和真实液量单独记录。Visual Expert 使用原视觉规则。封存测试场景未读取，结果仅用于仿真开发诊断。</p>
+<p class="row"><a href="main.json">实验冻结清单</a><a href="summary.json">完整统计</a><a href="scenes.csv">逐场景</a><a href="rates.csv">分子与分母</a><a href="paired.csv">配对差</a><a href="pumps.json">吸引明细</a><a href="stale.json">帧异常</a><a href="replay.csv">回放</a><a href="risk.json">前置风险复核</a></p>
+</section><footer id="foot"></footer></main>
+<script id="dataset" type="application/json">__RESULTS__</script><script>
+"use strict";
+const D=JSON.parse(document.getElementById('dataset').textContent), S=D.groups, models=Object.keys(S),names=D.labels,rows=D.scenes,seeds=[...new Set(rows.map(x=>x.seed))].sort(),e2=S.epoch_2;
+const $=id=>document.getElementById(id), html=(id,t)=>$(id).innerHTML=t, txt=(id,t)=>$(id).textContent=t;
+const esc=a=>String(a??'').replace(/[<>&"']/g,k=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'})[k]);
+const num=(v,n=2)=>v==null?'—':Number(v).toFixed(n),pct=(v,n=1)=>v==null?'—':num(100*v,n)+'%',sign=v=>(v>0?'+':'')+num(v*100,2),fmt=x=>JSON.stringify(x,null,2);
+const rate=(v,full=false)=>v.den?v.num+'/'+v.den+(full?' · '+pct(v.ratio):''):'<span class=muted title="'+esc(v.na)+'">—</span>';
+const lab={success:'达标',safety_stop:'保护停机',balance:'守恒异常',unsafe_end:'安全终态未满足',no_localization:'未定位',rejected_before_pump:'开泵前受阻',never_pumped:'未开泵',pump_no_time:'开泵未推进',no_intake:'开泵无吸入',partial_removal:'吸入未达 90%'};
+const kind={single:'单池',double:'双池',triple:'三池',contrast:'大小池',edge:'边缘',residual:'少量残血'};
+const why={model_completed:'模型宣告完成',model_unable:'模型主动退出',time_limit:'仿真时限',request_limit:'请求上限',round_limit:'轮数上限',invalid_decisions:'连续无效决策',repeated_without_change:'重复循环',visually_clear:'专家视觉清空',safety_stop:'保护停机',unreachable:'无法到达',stalled:'无进展',no_progress:'无进展',no_localization:'无定位结果',operation_limit:'操作上限'};
+const crit={removed:'清除 ≥90%',balance:'液量守恒',pump_off:'泵已关',height:'安全高度',safe:'间隙安全',no_contact:'无碰撞',no_stop:'无保护停机',returned_home:'撤离终态'};
+function tab(labels,body){return '<table><thead><tr>'+labels.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+body.map(r=>'<tr class="'+(r[0]==='Epoch 2'?'lead':'')+'">'+r.map(a=>'<td>'+a+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function bygroup(id,headers,fn){html(id,tab(['方法',...headers],models.map(g=>[names[g],...fn(S[g],g,S[g].rates)])))}
+function rates(id,keys){html(id,tab(['指标',...models.map(g=>names[g])],Object.entries(keys).map(([k,v])=>[v,...models.map(g=>rate(S[g].rates[k],true))])))}
+const card=(cap,v,note)=>'<div class="card"><small>'+cap+'</small><strong>'+v+'</strong><small>'+note+'</small></div>';
+const ci=d=>d.map(v=>pct(v)).join(' – '),cases=rows.map((x,i)=>({...x,i})),get=(g,n)=>cases.find(x=>x.seed==n&&x.group===g);
+const r=e2.rates;
+txt('subtitle',seeds.length+' 个开发场景 · '+models.length+' 组方法 · '+rows.length+' 条逐步回放验证轨迹。所有结果在外部清理前评分。');
+html('stats',card('Epoch 2 成功数',r.success.num+' / '+r.success.den,'95% 区间 '+ci(e2.success_ci))+card('平均清除率',pct(e2.clearance.mean,2),'中位数 '+pct(e2.clearance.median,2))+card('开泵后复查',rate(r.reviewed_if_open),'末次开泵后有效检测')+card('已接受状态碰撞',models.reduce((s,g)=>s+S[g].accepted_contacts,0)+' 次','所有方法合计'));
+const mainFailure=Object.entries(e2.failure).sort((a,b)=>b[1]-a[1])[0];
+txt('explain',(mainFailure?'Epoch 2 未达标场景中，最常见的一类为“'+lab[mainFailure[0]]+'”，共 '+mainFailure[1]+' 场。':'')+'每个场景占 '+num(100/seeds.length,0)+' 个百分点。样本量有限，不据微小差距判断优劣。');
+bygroup('overview',['成功数','成功率','95% 区间','平均清除','中位数','最低 – 最高','完整复查流程','零吸走'],(s,g,a)=>[rate(a.success),pct(a.success.ratio),ci(s.success_ci),'<span class="meter"><b style="width:'+pct(s.clearance.mean)+'"></b></span>'+pct(s.clearance.mean,2),pct(s.clearance.median),pct(s.clearance.min)+' – '+pct(s.clearance.max),s.verified_review_success+'/'+a.success.den,rate(a.exact_zero)]);
+html('charts',models.map(g=>'<div class="row spread"><b>'+names[g]+'</b><small>平均 '+pct(S[g].clearance.mean)+'</small></div><div class="chart">'+seeds.map(n=>{let x=get(g,n);return '<div title="'+n+' · '+pct(x.clearance_ratio,2)+'" data-case="'+x.i+'" style="height:'+Math.max(4,100*x.clearance_ratio)+'%;background:'+(x.success?'#188676':'#c87c65')+'"></div>'}).join('')+'</div>').join(''));
+const codes=Object.keys(lab).filter(k=>models.some(g=>S[g].failure[k]));
+html('failures',tab(['未达标环节',...models.map(g=>names[g])],codes.map(k=>[lab[k],...models.map(g=>S[g].failure[k]||0)])));
+html('reasons',models.map(g=>'<p><b>'+names[g]+'</b>　'+Object.entries(S[g].reason).map(([k,v])=>esc(why[k]||k)+' '+v).join('、')+'</p>').join(''));
+bygroup('guard',['受保护场景','拒绝次数','执行停机','碰撞场景','恢复运动','恢复吸引','最终成功','外部清理'],(s,g,a)=>[rate(a.protected),s.rejected,rate(a.controller_stop),rate(a.contacts),rate(a.recovered_move_protected),rate(a.recovered_gain_protected),rate(a.success_protected),rate(a.forced)]);
+bygroup('pump',['开泵场景','有效吸引次数','首次有效吸引均时','开泵无推进','距目标偏远','等待无效场景','主动关泵','泵后曾撤离'],(s,g,a)=>[rate(a.opened),rate(a.pump_effective),num(s.first_s.mean)+' s',rate(a.pump_no_advance),rate(a.pump_dry_far),rate(a.wait_dry),rate(a.active_off_if_open),rate(a.retreat_if_open)]);
+rates('checks',{condition_removed:'吸走量达到初始的 90%',condition_height:'策略结束时达到撤离高度',condition_pump_off:'策略结束时泵已关闭',condition_balance:'液量守恒',reviewed_if_open:'末次开泵后新帧复查',review_if_effective:'有实际吸入后末次复查',explicit_complete:'宣告完成',wrong_claim:'完成声明错误',model_unable:'模型主动退出',timeout:'时间或调用预算耗尽',loop:'无效或重复停机'});
+rates('stales',{stales:'发生过期的场景',stale_fresh_round:'过期后取得新图',stale_valid_use_round:'恢复有效检测或定位',stale_reused:'复用有效当前帧',stale_old_target_attempts:'继续尝试无效定位',stale_repeated_wait:'有效使用前重复等待'});
+html('probe',Object.keys(D.probe||{}).length?tab(['模型','注入轮次','取得新帧轮次','有效复用或检测轮次','等待次数','再遇过期次数'],Object.entries(D.probe).map(([k,v])=>[names[k],v.round??'未触发',v.fresh_round??'无',v.valid_use_round??'无',v.waits??'—',v.repeated_stale??'—'])):'本批均有自然事件。');
+html('pairtable',tab(['对照','共同成功','共同失败','仅 Epoch 2','仅对照','平均差 / 百分点','95% 区间','双侧 p'],Object.entries(D.paired).map(([g,p])=>[names[g],p.both_success,p.both_failure,p.only_epoch2,p.only_control,sign(p.mean_delta),p.ci.map(sign).join(' 至 '),num(p.exact_p,4)])));
+const options=(a,fn)=>a.map(v=>'<option value="'+v+'">'+fn(v)+'</option>').join('');
+html('seed',options(seeds,n=>n+' · '+kind[get('epoch_2',n).category]));html('model',options(models,g=>names[g]));
+html('kind','<option value="all">所有类型</option>'+options(Object.keys(kind),k=>kind[k]));
+let current=get('epoch_2',seeds[0]),cursor=0;
+function matrix(){
+ const f=$('filter').value,k=$('kind').value;
+ const shown=seeds.filter(n=>{let r=get('epoch_2',n);return (k==='all'||k===r.category)&&(f==='all'||(f==='hit'&&r.success)||(f==='miss'&&!r.success)||(f==='diff'&&models.some(g=>get(g,n).success!==r.success)))});
+ html('matrix',tab(['场景种子','类型',...models.map(g=>names[g])],shown.map(n=>[n,kind[get('epoch_2',n).category],...models.map(g=>{let x=get(g,n);return '<button class="cell '+(x.success?'yes':'no')+(x.i===current.i?' chosen':'')+'" data-case="'+x.i+'"><i>'+(x.success?'✓':'×')+'</i>'+pct(x.clearance_ratio)+'</button>'})])));
+}
+$('filter').onchange=$('kind').onchange=matrix;
+html('shortcuts',D.examples.map(x=>'<button class="pick" data-case="'+get(x.group,x.seed).i+'" data-title="'+x.title+'">'+x.title+'</button>').join(''));
+function display(x,title=''){
+ current=x;$('model').value=x.group;$('seed').value=x.seed;matrix();
+ const t=D.timeline[x.i],p=D.cycles[x.i];
+ txt('outcome',names[x.group]+'　'+pct(x.clearance_ratio,2)+' · '+lab[x.failure]+' · '+(why[x.reason]||x.reason));
+ html('criteria',Object.entries(x.conditions).map(([k,v])=>'<span class="condition tag '+(v?'yes':'no')+'">'+(v?'✓ ':'× ')+crit[k]+'</span>').join(' '));
+ txt('sceneInfo','初始 '+num(x.initial_ml,5)+' mL，实际吸入 '+num(x.removed_ml,5)+' mL。策略调用 '+x.tool_calls+' 次，仿真 '+num(x.sim_seconds)+' s，TCP 路径 '+num(x.tcp_path_m,3)+' m。外部清理 '+(x.watchdog_calls.join(' → ')||'无')+'。');
+ html('cycles',p.length?tab(['吸引起始轮','推进秒数','实际吸入 mL','关泵方式','新帧复查','最近可见点','距离 mm'],p.map(a=>['<button class="pick" data-step="'+a.start+'">'+a.start+'</button>',num(a.seconds,3),num(a.removed_ml,6),a.end_type,a.review?'有':'无',esc(a.nearest_visible?.id||'—'),num(a.nearest_visible?.distance_mm)])):'<small>该轨迹没有真正开泵。</small>');
+ html('timeline',tab(['轮次','调用','帧变化','仿真秒'],t.map(a=>[a.i,esc(a.cmd?.name||a.cmd?.status||'无效')+(a.response.error?' ×':''),(a.before??'—')+' → '+(a.after??'—'),num(a.clock,3)])));
+ document.querySelectorAll('#timeline tbody tr').forEach((el,i)=>el.dataset.step=i+1);
+ html('files',Object.entries({'interactions.jsonl':'全部模型输入输出','trajectory.jsonl':'实际工具轨迹','evaluation.jsonl':'独立评价','score.json':'清理前评分','cleanup.json':'外部清理','replay.json':'回放证据','safety.json':'保护日志'}).map(([path,label])=>'<a href="'+x.relative+'/'+path+'">'+label+'</a>').join(''));
+ $('slider').max=t.length;
+ let i=title.includes('等待')?t.findIndex(a=>a.cmd?.name==='wait'&&a.elapsed>0&&a.pump&&a.gain<=1e-10):title.includes('拒')?t.findIndex(a=>a.response.failure_stage):title.includes('帧时效')?t.findIndex(a=>a.response.error==='STALE_OBSERVATION'):title.includes('宣告')||title.includes('停滞')?t.length-1:title.includes('未推进')?(p.find(a=>a.no_advance)?.start||1)-1:t.findIndex(a=>a.gain>1e-10);
+ seek(i>=0?i:Math.max(0,t.findIndex(a=>a.image)));
+}
+function seek(i){
+ const x=current,t=D.timeline[x.i],a=t[i];cursor=i;$('slider').value=i+1;$('prev').disabled=i===0;$('next').disabled=i===t.length-1;
+ txt('index','第 '+(i+1)+' / '+t.length+' 轮');txt('frameid',a.after?'当前帧 '+a.after:(a.image?'历史图 · 已过期':'尚无观测'));
+ const img=path=>'<a target="_blank" href="'+x.relative+'/'+path+'"><img alt="相机记录" src="'+x.relative+'/'+path+'"></a>';
+ html('frame',a.image?img(a.image):'尚未采集图像');html('inputimages',a.inputs.map(img).join('')||(x.group==='visual'?'规则专家无模型输入':'本轮无图像输入'));
+ txt('clock','仿真时刻 '+num(a.clock,3)+' s，本轮推进 '+num(a.elapsed,3)+' s，推理 '+(a.latency==null?'不适用':num(a.latency,3)+' s'));
+ txt('raw',a.text??fmt(a.cmd));txt('feedback',fmt(a.response));
+ txt('effect','独立评价通道　本轮实际吸入 '+num(a.gain,6)+' mL。'+(a.step?'已执行工具调用 '+a.step+'。':'未进入控制器。')+(a.stop?'结束原因 '+(why[a.stop]||a.stop)+'。':'')+(a.period?'重复周期 '+a.period+'。':''));
+ document.querySelectorAll('#timeline tbody tr').forEach((el,j)=>{el.classList.toggle('active',i===j);if(i===j)$('timeline').scrollTop=el.offsetTop-75});
+}
+$('timeline').style.position='relative';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-case],[data-step]');if(!b)return;if(b.dataset.case!=null){display(cases[+b.dataset.case],b.dataset.title||'');$('evidence').scrollIntoView()}else seek(+b.dataset.step-1)});
+$('seed').onchange=$('model').onchange=()=>display(get($('model').value,$('seed').value));$('slider').oninput=()=>seek(+$('slider').value-1);
+$('prev').onclick=()=>seek(cursor-1);$('next').onclick=()=>seek(cursor+1);
+function speed(){bygroup('speed',['场景','调用','轮数','输入 Token','输出 Token','延时中位 s','P95 s','墙钟 s','仿真 s','TCP m','峰值 GiB'],(s,g)=>{let p=s.performance[$('subset').value];return [p.tool_calls.n,num(p.tool_calls.mean,1),num(p.model_rounds.mean,1),num(p.input_tokens.mean,0),num(p.output_tokens.mean,0),num(p.latency_s.median),num(p.latency_s.p95),num(p.total_wall_s.mean),num(p.sim_seconds.mean),num(p.tcp_path_m.mean,3),num(s.gpu_peak)]})}
+$('subset').onchange=speed;speed();display(current);
+txt('provenance',D.environment.gpu+' · MuJoCo '+D.environment.libraries.mujoco+' · NF4 双重量化 / BF16 / SDPA · 单条贪心解码。主对照墙钟 '+num(D.runtime.main.elapsed_s/3600,3)+' 小时。');
+txt('foot','Surgical RUA Harness　·　冻结指纹 '+D.fingerprint+'　·　仅用于本地仿真实验');
+</script></body></html>

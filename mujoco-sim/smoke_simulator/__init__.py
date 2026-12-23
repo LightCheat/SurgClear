@@ -1,1 +1,1 @@
-"""Independent kinematic smoke simulation for the SurgClear training scene."""
+"""Independent kinematic smoke simulation for the Surgical-RUA training scene."""

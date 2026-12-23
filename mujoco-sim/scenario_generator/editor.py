@@ -45,7 +45,7 @@ class Editor:
         self.running = False
         self.selected = None
         self.root = r = tk.Tk()
-        r.title('SurgClear    /    手术场景生成器')
+        r.title('Surgical-RUA    /    手术场景生成器')
         r.configure(bg=INK)
         r.resizable(False, False)
         r.option_add('*Font', (FONT, -14))
@@ -71,7 +71,7 @@ class Editor:
         self.view = View(scene)
         self.controls = c = tk.Frame(r, bg=BG, padx=10, pady=8)
         c.grid(row=0, column=0, sticky='nsew')
-        caption(c, 'SURGCLEAR    /    场景生成器', 17, TEAL).grid(
+        caption(c, 'Surgical-RUA    /    场景生成器', 17, TEAL).grid(
             row=0, columnspan=2, sticky='w', pady=(0, 10)
         )
         self.v = {}

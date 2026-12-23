@@ -79,7 +79,7 @@ export interface StreamResponseOptions {
   model: string;
   input: string | ResponseInputMessage[];
   instructions?: string;
-  /** SurgClear extension: locally rendered JPEG previews, attached to a single user message. */
+  /** Surgical-RUA extension: locally rendered JPEG previews, attached to a single user message. */
   images?: string[];
   effort?: string;
   signal?: AbortSignal;

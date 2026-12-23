@@ -5,7 +5,7 @@ import zipfile
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-ROOT = Path(__file__).parent
+ASSETS = Path(__file__).resolve().parents[1] / 'assets'
 SIDES = ('left', 'right')
 # Origin at floor level, X toward the feet, Y toward the far rail. Units are metres.
 BASES = ((-.48, .38, .96), (.48, .38, .90))
@@ -66,9 +66,9 @@ def _mount(wrist, i):
 def add_pair(spec, tools=False):
     """Attach namespaced Menagerie arms to a table spec. No network or ROS at runtime."""
     import mujoco as mj
-    with zipfile.ZipFile(ROOT/'meshes.zip') as z:
+    with zipfile.ZipFile(ASSETS/'piper-meshes.zip') as z:
         blobs = {p:z.read(p) for p in z.namelist()}
-    xml = (ROOT/'piper.xml').read_text()
+    xml = (ASSETS/'piper.xml').read_text()
     mounts = []
     home, ctrl = [], []
     for i, name in enumerate(SIDES):

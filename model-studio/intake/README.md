@@ -1,10 +1,10 @@
-# SurgClear 本地建模工作台
+# Surgical-RUA 本地建模工作台
 
 网页提供 ChatGPT 登录、本机手术影像管理和[组织表面建模](../reconstruction/README.md)。首屏肾脏是 Three.js 示意模型。点击“示例影像”，将建模方式切换为“本地规则”，再点击“生成组织模型”即可离线体验。模型没有真实尺度，背面为人工封底，仅供研究可视化。
 
 ## 启动
 
-在 SurgClear 工作空间执行以下命令。
+在 Surgical-RUA 工作空间执行以下命令。
 
 ```bash
 ./model-studio/intake/start.sh

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file:; connect-src 'none'; base-uri 'self' file:">
+<title>运动被拒后的决策 · Surgical RUA 12.8.1</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="data.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="shell top">
+<a href="#overview" class="brand"><svg width="31" height="31" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+<rect width="32" height="32" rx="10" fill="#193a45"/><path d="M5 16h5l3-7 6 14 3-7h5" stroke="#92e6cf" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+Surgical RUA <span>12.8.1</span></a>
+<nav><a href="#overview">研究结果</a><a href="#cases">逐场对照</a><a href="#trace">决策回放</a><a href="#evidence">证据索引</a></nav>
+<small class="status">本地离线报告</small>
+</div></header>
+<main class="shell">
+<div class="alert" role="alert" id="error" hidden></div>
+<div id="overview" class="page">
+<section class="hero">
+<div><p class="eyebrow">静态积血仿真　 /　冻结 R1</p>
+<h1>运动被拒后，机器人如何决策？</h1>
+<p id="lead"></p></div>
+<div class="heroStats" id="highlights"></div>
+</section>
+<div class="heading"><h2>严格完成与清除表现</h2><div class="switch" id="stage"></div></div>
+<p class="sub" id="basis"></p>
+<div class="paper scroll"><table><thead><tr><th>配置</th><th>严格完成</th><th>平均清除</th><th>触发</th><th>复查</th><th>误报 / 声明</th><th>缺证完成</th><th>请求耗尽</th><th id="costLabel">决策轮数</th><th id="timeLabel">耗时</th></tr></thead><tbody id="overviewRows"></tbody></table></div>
+<p class="sub" id="scope"></p>
+<div class="heading"><h2>同场差异</h2><label>候选 − 对照 <select id="pair"></select></label></div>
+<div id="paired"></div>
+<div id="recovery"></div>
+<div class="heading"><h2>按场景查看</h2><a class="action" href="#cases">筛选全部场景 ↗</a></div>
+<div id="matrix" class="paper"></div>
+<div class="heading"><h2>判定口径</h2></div>
+<div class="explain">
+<article><h3>触发时刻</h3><p>R 表示最近 12 轮内，至少两次运动请求在校验或预检时被拒。L 后的数字是同帧定位轮询的最短重复周期。第 k 轮反馈触发，新增内容最早在第 k+1 轮可见。</p></article>
+<article><h3>严格完成</h3><p>达到原仿真物理要求，包括清除至少 90%、液量守恒、安全撤回与关泵。还须有主动关泵、撤离、关泵后的新帧观察与同帧检测、正式完成声明。外部清理不计入。</p></article>
+<article><h3>如何解释</h3><p>历史分支用于筛选。新场从零开始，样本很少。按种子配对，重采样 20,000 次，随机种子 1281。所有结果仅限静态仿真，无法直接推断真机效果。</p></article>
+</div></div>
+<div id="cases" class="page" hidden>
+<div class="heading"><h1>逐场对照</h1><div class="switch" id="batch"></div></div>
+<div class="paper filters">
+<label>场景种子 <input id="seedSearch" type="search" inputmode="numeric" placeholder="输入全部或部分数字"></label>
+<label>候选 − 对照 <select id="compare"></select></label>
+<label>候选结果 <select id="result"><option value="">全部</option><option value="strict">严格完成</option><option value="fail">未严格完成</option><option value="gained">新增成功</option><option value="lost">丢失成功</option><option value="both">共同成功</option><option value="neither">共同失败</option><option value="wrong">误报完成</option><option value="gap">缺证完成</option><option value="limit">请求耗尽</option></select></label>
+<label>触发记录 <select id="signal"><option value="">全部</option><option value="R">运动被拒</option><option value="L">同帧定位</option><option value="none">未触发</option></select></label>
+<button id="reset">重置</button>
+</div>
+<div class="heading"><span id="matches"></span><small>点击种子查看轨迹，差值以候选减对照计算</small></div>
+<div class="paper scroll" id="caseGrid"></div>
+</div>
+<div id="trace" class="page" hidden>
+<div class="heading"><h1>决策回放</h1><a href="#cases">返回场景对照 ↗</a></div>
+<div class="paper filters">
+<label>场景 <select id="seed"></select></label>
+<button id="previous">上一场</button><button id="next">下一场</button>
+<label>显示 <select id="matchup"></select></label>
+</div>
+<div id="busy" class="sub" aria-live="polite"></div>
+<div id="play" hidden>
+<div id="verdict"></div>
+<div id="diagnosis"></div>
+<div class="heading"><h2>同轮动作分歧</h2><span id="firstChange"></span></div>
+<div class="paper cursor">
+<div id="curve"></div>
+<div class="row"><button id="back" aria-label="上一轮">−</button><input aria-label="模型轮次" type="range" id="seek" min="1" value="1"><button id="forward" aria-label="下一轮">+</button>
+<label>第 <input id="round" aria-label="轮号" type="number" min="1" value="1"> 轮</label></div>
+<div class="trail" id="jump"></div>
+</div>
+<p class="sub">按决策轮号并列。动作分歧后，同轮可能对应不同的仿真时刻与画面。剩余预算取该轮生成之前，清除率及增量取执行之后，仅供离线评价。</p>
+<div id="side"></div>
+</div>
+</div>
+<div id="evidence" class="page" hidden>
+<div class="heading"><h1>证据索引</h1><span id="run"></span></div>
+<section class="paper block"><h2>方案与验收</h2><div id="files" class="links"></div>
+<div id="duration"></div>
+<details><summary>分支入围依据</summary><pre id="selection"></pre></details></section>
+<div class="heading"><h2>原始记录</h2><label>筛选 <input type="search" id="sourceFilter" placeholder="种子或配置"></label></div>
+<p class="sub">链接指向本地文件。历史 D 直接引用 12.8 的只读目录。移动报告时需要保留相对路径。</p><div id="archive" class="paper scroll"></div>
+</div>
+</main>
+<footer class="shell"><span>SURGICAL RUA　 /　PHASE 12.8.1</span><span>MuJoCo 开发实验　·　仅供模拟研究</span></footer>
+</body></html>

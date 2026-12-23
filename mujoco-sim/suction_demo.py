@@ -9,6 +9,7 @@ import zipfile
 import numpy as np
 
 from bleeding_demo import demo_parser, positive, render_frame
+from simulate import preview_path
 from suction_capture import Capture, labels, render_hud
 
 
@@ -23,6 +24,7 @@ def offline(s, args, capture):
     camera = -1 if args.overview else 'abdomen'
     needs_images = args.preview or capture.folder
     if args.preview:
+        args.preview = preview_path(args.preview, 'suction')
         size = (960, 600) if animated else (1280, 800)
     else:
         size = (640, 400)
@@ -140,7 +142,7 @@ def interactive(s, args, capture):
 
 
 def run(scene_type, name):
-    parser = demo_parser(f'SurgClear 吸引演示 · {name}', None)
+    parser = demo_parser(f'Surgical-RUA 吸引演示 · {name}', None)
     parser.set_defaults(seconds=8.)
     parser.add_argument('--randomize', action='store_true', help='启用随机出血，PBF 和 SPH 默认启用')
     parser.add_argument('--seed', type=int, help='首轮随机种子，后续每轮加 1')

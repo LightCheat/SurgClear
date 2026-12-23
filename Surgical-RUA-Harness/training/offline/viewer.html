@@ -1,0 +1,117 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Surgical RUA · 离线决策评估</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f6;color:#142f41;font:15px/1.6 system-ui,sans-serif}main,header>div{width:min(1320px,95%);margin:auto}header{background:#103449;color:#f9ffff;padding:27px 0}header aside{color:#88e2cb;letter-spacing:2px;font-weight:600;font-size:12px}h1{font-size:clamp(23px,3vw,33px);margin:6px 0 0}header p{margin:5px 0;color:#d8e6ea}h2{margin-top:30px}section,article{border:1px solid #d9e4e8;background:white;border-radius:12px;margin:12px 0;padding:19px;min-width:0}section{overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{padding:10px;text-align:right;border-bottom:1px solid #e6edef}th{font-size:13px;color:#436174;background:#f6fafb}td:first-child,th:first-child{text-align:left}tr:last-child td{border:0}.model{font-weight:650}.good{color:#007664}.bad{color:#ad4516}small{color:#466174;font-size:13px}
+button,select{border-radius:7px;padding:7px 11px;border:1px solid #b8cbd0;background:#fff;color:inherit;font:inherit;cursor:pointer;max-width:100%}button:hover,button.on{color:white;background:#076f69}button:disabled{opacity:.5;cursor:default}nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#plot{display:block;width:100%;margin:18px auto 0}#pic{display:flex;gap:8px;flex-wrap:wrap}#pic img{max-width:min(100%,410px);border-radius:7px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 ui-monospace,monospace}summary{cursor:pointer;font-weight:600;color:#146575}#history{max-height:440px;overflow:auto}#cols{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}article{margin:0;border-top:4px solid #007664}article.no{border-top-color:#c57942}article h3{margin:0 0 8px}article small{display:block}#case{padding-bottom:50px}#gold{padding:13px;border-radius:6px;background:#f2f6f8}#caseid{margin:10px 0;overflow-wrap:anywhere}
+@media(max-width:1000px){#cols{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){#cols{grid-template-columns:1fr}section{padding:12px}button,select{font-size:14px}}
+</style>
+<header><div><aside>SURGICAL RUA　/　12.4.3</aside><h1>四个模型如何选择下一步动作？</h1><p>20 个验证场景 · 2,242 条专家历史 · 8,968 次独立生成 · 未执行工具动作</p></div></header>
+<main>
+<section><h3>下一轮优先评估 Epoch 2</h3>
+Epoch 2 的 210 条坐标换算全部通过，运动平均误差 0.939 mm。Epoch 3 在 2,242 条中多通过两条，但出现一次约 2,080 mm 的偏差。选择该异常案例可核对模型的原始位移。所有比较基于已记录的专家历史，没有执行工具。</section>
+<h2>决策与运动表现</h2>
+<section><table id="overview"></table><p><small>工具一致要求格式和参数合法，含结束判断。决策符合还要求参数符合容差。位置达标按 510 条参考运动计算，未给出有效运动记为未达标。P95 仅对输出了合法运动的样本计算。所有比例均为单步离线指标。</small></p></section>
+<section><nav id="chart"></nav><img id="plot" alt="评估对比图"></section>
+<h2>各工具的决策符合率</h2>
+<section><table id="tools"></table><small>按专家要求的工具分组。验证集未包含以 get_robot_state 为标准答案的样本。</small></section>
+{{EXTRA_HTML}}
+<section><nav>
+<select id="model" aria-label="筛选依据"></select><select id="kind" aria-label="任务类别"><option value="">全部类别</option></select>
+<select id="tool" aria-label="专家工具"><option value="">全部工具</option></select>
+<select id="filter" aria-label="错误类型"><option value="all">全部结果</option><option value="pass">工具与参数均符合</option><option value="vision">视觉对照子集</option><option value="wrong">工具不一致或无效</option><option value="args">工具正确但参数不符</option><option value="motion">全部运动</option><option value="miss">运动未输出</option><option value="big">位置偏差超过 10 mm</option><option value="finish">误报完成</option><option value="disagree">三个 Epoch 符合情况不同</option></select>
+<select id="scene" aria-label="场景种子"><option value="">全部场景</option></select>
+<select id="distance" aria-label="终点误差"><option value="">不限终点误差</option><option value="1">≤ 1 mm</option><option value="5">1–5 mm</option><option value="10">5–10 mm</option><option value="20">超过 10 mm</option><option value="missing">运动不可计算</option></select><button id="prev">上一条</button><span id="count"></span><button id="next">下一条</button><button id="reset">重置</button></nav>
+<p><small>首个下拉框指定筛选时参考的模型，每条结果均并排展示全部四个模型。运动模式按所选模型的位置误差降序排列。</small></p></section>
+<div id="case"><section>
+<div id="caseid"></div><p id="task"></p><div id="pic"></div>
+<details><summary>查看原始任务、历史工具调用和反馈</summary><pre id="history"></pre></details>
+<h3>专家动作</h3><pre id="gold"></pre></section>
+<div id="cols"></div>
+<section id="diagnosis"><details open><summary>事后几何分析 · 仅供评估，未提供给模型</summary><pre id="ref"></pre></details></section>
+<section id="ablate"><details><summary>本条样本的视觉与历史对照</summary><p id="altinfo"></p><div id="pics2"></div><div id="controls"></div></details></section>
+<p><small>位置和位移容差 1 mm，四元数允许整体反号，欧氏距离容差 0.01，时长容差 0.02 秒，速度与强度容差 0.001，其他键值严格比较。角度是单独计算的姿态差。结束判断比较状态。专家提供的是一种操作示范，离线不一致无法直接判定运动可达性或其他动作是否可行。</small></p></div>
+</main>
+<script type="application/json" id="payload">{{DATA}}</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const {summary,cases,rgb,names,keys,labels,charts,focus,vision,probes}=JSON.parse($('payload').textContent)
+$('payload').remove()
+const pct=x=>(100*x).toFixed(2)+'%'
+const fmt=n=>n===null?'—':n.toFixed(3)
+const getName=x=>x.gold.name||'finish'
+function element(tag,txt,parent,cn=''){
+ const el=document.createElement(tag);el.textContent=txt;el.className=cn;parent.appendChild(el);return el
+}
+function row(id,a,head=false){
+ const tr=element('tr','',$(id));a.forEach((v,i)=>element(head?'th':'td',v,tr,i?'':'model'))
+}
+row('overview',['模型','工具一致','决策符合','运动输出','位置 ≤ 1 mm','位置 P95 / mm','匹配训练 Loss','验证 Loss'],true)
+keys.forEach((k,i)=>{
+ const s=summary[k],m=s.motion.all
+ row('overview',[names[i],pct(s.tool/s.n),pct(s.close/s.n),m.emitted+'/'+m.n,pct(m.within_1mm/m.n),fmt(m.error.p95),fmt(s.matched_train_loss.all.loss),fmt(s.validation_loss.all.loss)])
+ $('model').add(new Option('筛选依据 · '+names[i],k))
+})
+const tools=Object.keys(summary.original.tools).sort()
+row('tools',['工具','参考条数',...names],true)
+tools.forEach(t=>{
+ row('tools',[t,summary.original.tools[t].n,...keys.map(k=>{const r=summary[k].tools[t];return pct(r.close/r.n)})])
+ $('tool').add(new Option(t,t))
+})
+Object.entries({decisions:'工具决策',motion:'空间误差',overfit:'训练与验证差距',fields:'损失来源',surface:'法向与切向',epochs:'能力变化',vision:'视觉对照'}).forEach(([k,v])=>{
+ const btn=element('button',v,$('chart'));btn.onclick=()=>{for(const b of $('chart').children)b.className='';btn.className='on';$('plot').src='data:image/png;base64,'+charts[k]}
+})
+$('chart').firstChild.click()
+Object.entries(labels).forEach(([k,v])=>$('kind').add(new Option(v,k)))
+;[...new Set(cases.map(c=>c.seed))].sort().forEach(s=>$('scene').add(new Option(s,String(s))))
+let idx=0,list=[]
+const predict=x=>x.predictions[$('model').value]
+function refresh(){
+ idx=0
+ const f=$('filter').value
+ list=cases.filter(x=>{
+  let y=predict(x)
+  return (!$('distance').value||errorBand(y)===$('distance').value)&&(!$('kind').value||x.kind===$('kind').value)&&(!$('tool').value||getName(x)===$('tool').value)&&(!$('scene').value||String(x.seed)===$('scene').value)&&
+   ({all:true,pass:y.close,vision:Boolean(x.controls),wrong:!y.tool,args:y.tool&&!y.close,motion:y.distance_mm!==null,miss:y.distance_mm!==null&&y.error_mm===null,big:y.error_mm>10,finish:y.premature,disagree:new Set(keys.slice(1).map(k=>x.predictions[k].close)).size>1})[f]
+ })
+ if(f==='motion'||f==='big')list.sort((a,b)=>(predict(b).error_mm??-1)-(predict(a).error_mm??-1))
+ paint()
+}
+function paint(){
+ $('case').hidden=!list.length
+ $('count').textContent=list.length?(idx+1)+' / '+list.length:'没有匹配样本'
+ $('prev').disabled=idx===0;$('next').disabled=idx>=list.length-1
+ if(!list.length)return
+ const x=list[idx]
+ $('caseid').textContent=labels[x.kind]+'　·　场景 '+x.seed+'　·　第 '+x.step+' 步　·　'+x.id
+ $('task').textContent=x.history[1].content+(x.kind==='spatial'?'　'+x.history.at(-1).content:'')
+ $('history').textContent=JSON.stringify(x.history,null,2)
+ $('gold').textContent=JSON.stringify(x.gold,null,2)
+ $('pic').replaceChildren()
+ for(const ref of x.images){let img=element('img','',$('pic'));img.src='data:image/png;base64,'+rgb[ref];img.alt='历史观测帧'}
+ if(!x.images.length)element('small','该决策之前没有图像输入。',$('pic'))
+ paintDiagnostics(x);$('cols').replaceChildren()
+ keys.forEach((k,i)=>{
+  let y=x.predictions[k],card=element('article','',$('cols'),y.close?'':'no')
+  element('h3',names[i],card)
+  element('strong',!y.valid?'格式或参数无效':!y.tool?'工具选择不符':!y.close?'参数或状态不符':y.exact?'与参考一致':'容差内一致',card,y.close?'good':'bad')
+  if(y.distance_mm!==null){
+   element('small',y.error_mm===null?'未输出合法运动':'终点误差 '+fmt(y.error_mm)+' mm　角度差 '+fmt(y.rotation_deg)+'°',card)
+   if(y.error_mm!==null)element('small','ΔXYZ / mm　'+[y.dx_mm,y.dy_mm,y.dz_mm].map(fmt).join(' · '),card)
+  }
+  if(y.error_mm!==null){
+   element('small','法向 '+fmt(y.normal_mm)+' mm　切向 '+fmt(y.tangent_mm)+' mm',card)
+   element('small','误差特征　'+sigLabel(y.classification),card);if(y.outside)element('strong','超出记录的工作空间',card,'bad')
+  }
+  element('pre',y.text,card)
+ })
+}
+{{EXTRA_JS}}
+$('prev').onclick=()=>{idx--;paint()};$('next').onclick=()=>{idx++;paint()}
+
+$('reset').click()
+</script></html>

@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>手术吸引仿真 · 恢复示范评估</title><link rel="stylesheet" href="style.css"></head>
+<body><header><div class="mark">RUA<span> 12.6</span></div><nav><a href="#panel">配对评估</a><a href="#cases">逐轮回放</a><a href="#fit">训练与离线</a><a href="#movies">双视角录像</a></nav></header>
+<main>
+<div class="top"><div><small>SURGICAL RUA HARNESS　/　SFT-V1</small><h1>运动被拒后，能否继续清理？</h1><p>静态积血 · 本地 MuJoCo · F 关闭，T 开启 · 固定第 600 步 · 单训练种子</p></div><a class="box link" href="../results/summary.csv">下载汇总 CSV ↓</a></div>
+<section id="panel"><div class="row"><h2>配对评估</h2><div class="switch"><button data-panel="new">新开发 30 场</button><button data-panel="old">旧开发 20 场</button><button data-panel="branches">同状态分支</button></div></div>
+<div id="takeaway"></div><div id="cards" class="grid"></div><div class="box"><h3>严格自主完成的逐场差异</h3><div id="heat"></div><div id="pairs"></div><div id="extra"></div>
+<div id="sub" class="notes"></div><details><summary>运动、退出与执行效率</summary><div id="eff"></div></details></div>
+</section>
+<section id="cases"><div class="row"><h2>逐轮核查</h2><span id="active"></span></div>
+<div class="box">
+<div class="filters"><select id="set" aria-label="数据集"></select><select id="model" aria-label="模型"></select><select id="result" aria-label="结局"></select><select id="sample" aria-label="场景"></select></div>
+<div id="siblings" class="row"></div><div id="status"></div>
+<div class="stepbar"><button id="back">←</button><input type="range" id="step" min="1" aria-label="决策轮次"><button id="forward">→</button><button id="pivot">首个拒绝</button><button id="last">末轮</button></div>
+<div class="view"><div><div class="img" id="frame"></div><div id="facts"></div></div>
+<div><div id="tags"></div><h4>模型或教师的实际输出</h4><pre id="answer"></pre><h4>工具原始反馈</h4><pre id="feedback"></pre></div></div>
+<details><summary>决策前的真实输入和图像顺序</summary><div id="pictures"></div><pre id="input"></pre></details>
+<details><summary>固定 14 个工具的定义</summary><pre id="schema"></pre></details><details><summary>独立评分与外部清理记录</summary><pre id="score"></pre></details><div class="notes">图像展示决策前最近的实拍仿真帧，其有效性以帧号为准。独立评价读取真实吸走量，该字段不会提供给策略。</div>
+</div></section>
+<section id="fit"><h2>训练和单步诊断</h2><div class="box"><h3>监督决策与梯度</h3><div id="train"></div><div id="coverage" class="notes"></div><div id="curves"></div>
+<h3>验证集自回归预测</h3><div class="filters"><select id="source"><option value="legacy">原验证集</option><option value="special">新恢复验证集</option></select><select id="dimension"><option value="stage">按流程</option><option value="detail">按工具</option><option value="kind">按原分类</option></select></div>
+<div id="offline"></div><p class="notes">单步符合率使用与原框架一致的参数容差。动作符合专家示范只衡量模仿，并不能证明运动可执行。</p>
+<div class="filters"><label>样本序号 <input type="number" id="number" min="1" value="1"></label><button id="check">查看三组原始预测</button></div><div id="decision"></div></div></section>
+<section id="movies"><h2>双视角物理回放</h2><div id="videos"></div></section>
+<footer>本报告只用于仿真开发诊断。新旧场景分别统计，封存的独立测试集未参与。<br><a href="../results/summary.json">汇总 JSON</a>　<a href="../protocol.json">冻结配置</a>　<a href="../results/offline.csv">离线明细</a>　<a href="../../../../phase126/v1/PHASE12_6.md">研究记录</a></footer></main>
+<script src="index.js"></script><script src="app.js"></script></body></html>
